@@ -8,6 +8,7 @@
   imports = [
     ../../modules/hardware/mpfan.nix
     ../../modules/desktop/bilibili.nix
+    ../../modules/desktop/bilimusic.nix
     ../../modules/services/timer.nix
     ../../modules/services/pipewire.nix
     ../../modules/services/flatpak.nix

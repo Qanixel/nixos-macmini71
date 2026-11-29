@@ -92,10 +92,16 @@ modules/services/timer.nix                 # 定时任务
 modules/desktop/desktop.nix                # XFCE + lightdm（qanix 自动登录）
 modules/desktop/remote.nix                 # uinput、KDE Connect、onboard 屏幕键盘
 modules/desktop/bilibili.nix               # bilibili 客户端与 mpv/yt-dlp
+modules/desktop/bilimusic.nix              # 两个第三方 B 站客户端接线（见 pkgs/）
+pkgs/bilimusic/default.nix                 # NaivG/bilimusic：预编译 zip + autoPatchelf，不编译
+pkgs/bilimusic-electron/default.nix        # HanversionOvO/BiliMusic：AppImage + appimageTools
+docs/repo-layout.md                        # 目录分层约定与取舍理由
+docs/audio-loudness.md                     # 音量忽大忽小的成因、方案与调参顺序
+docs/toolchain.md                          # bun / lazygit / nix-ld 的取舍与用法
 home/default.nix                           # home-manager 用户入口（imports / 身份 / stateVersion）
 home/packages.nix                          # 用户级 CLI 与 GUI 软件包
 home/shell.nix                             # 别名、bash/zsh/fish、fzf、zoxide、zellij、direnv
-home/programs.nix                          # git、starship、alacritty
+home/programs.nix                          # git、starship、bun、lazygit、alacritty
 home/xfce.nix                              # XFCE 电源管理：DPMS 熄屏
 home/audio.nix                             # EasyEffects 响度归一化与限幅
 home/spotify.nix                           # home-manager 子模块（spicetify）
@@ -205,8 +211,9 @@ nixos-rebuild list-generations           # 查看全部 generation
   把应用输出自动接到自己的虚拟 sink，**不把虚拟 sink 设为默认**（上游推荐做法，避免环路和路由混乱）。
 - 启动时加载 output preset `Macmini`，链路为 `autogain#0` → `limiter#0`：
   - autogain：EBU R128 响度归一化，`target = -24.0` LUFS、
-    `reference = "Geometric Mean (MSI)"`、`maximum-history = 15` 秒、
-    `silence-threshold = -70.0` dBFS；用于拉平不同应用/视频之间的响度差。
+    `reference = "Geometric Mean (MS)"`、`maximum-history = 30` 秒、
+    `silence-threshold = -55.0` dBFS；用于拉平不同应用/视频之间的响度差，
+    并抑制静音段增益被顶到极端值造成的抽动（原理见 `docs/audio-loudness.md`）。
   - limiter：`threshold = -1.5` dBFS、`gain-boost = false`，只兜底峰值，不做自动增益补偿。
   - `target` 数值越低越安静（-20 比 -23 更响，-26 比 -24 更安静）；若整体仍偏大，
     可把 autogain 的 `output-gain` 调到 `-3.0`/`-6.0`，再考虑更低的 `target`。

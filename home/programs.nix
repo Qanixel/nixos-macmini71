@@ -20,6 +20,27 @@
     };
   };
 
+  # bun：JavaScript/TypeScript 运行时 + 包管理器（nixpkgs 提供上游预编译
+  # 的 bun-linux-x64-baseline，不触发本地编译）。
+  programs.bun = {
+    enable = true;
+    # bun 1.2 起默认写文本 bun.lock（不再是二进制 bun.lockb），
+    # 因此不需要 home-manager 往 git 里塞 *.lockb 的 diff 配置。
+    enableGitIntegration = false;
+    settings.telemetry = false;
+  };
+
+  # lazygit：终端里的 git TUI。home-manager 会生成 `lg` 别名。
+  programs.lazygit = {
+    enable = true;
+    settings = {
+      gui.nerdFonts = false; # 本机没有装 Nerd Font
+      gui.language = "zh-CN";
+      gui.theme.lightTheme = false;
+      git.paging.colorArg = "always";
+    };
+  };
+
   # alacritty - 一个跨平台终端，带 GPU 加速功能
   programs.alacritty = {
     enable = true;
