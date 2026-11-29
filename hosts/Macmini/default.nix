@@ -15,6 +15,7 @@
     ../../modules/system/server.nix
     ../../modules/system/debug.nix
     ../../modules/system/performance.nix
+    ../../modules/system/sched.nix
     ../../modules/desktop/desktop.nix
     ../../modules/system/terminal.nix
   ];
@@ -67,6 +68,7 @@
     "broadcom-sta-6.30.223.271-59-6.18.54"
     "broadcom-sta-6.30.223.271-59-7.2.7"
     "broadcom-sta-6.30.223.271-63-6.18.59"
+    "broadcom-sta-6.30.223.271-63-6.18.64"
   ];
 
   # ==================== 用户与软件包 ====================

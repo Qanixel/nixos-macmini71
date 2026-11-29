@@ -82,7 +82,8 @@ hosts/Macmini/default.nix                  # 系统主体：引导、网络、�
 hosts/Macmini/hardware-configuration.nix   # 磁盘/硬件探测结果，禁止手改
 modules/system/server.nix                  # OpenSSH 设置 + mosh
 modules/system/debug.nix                   # 远程调试支撑：nix-ld、linger
-modules/system/performance.nix             # 性能/功耗：zram、sysctl、观测工具（SATA ALPM 本机不支持）
+modules/system/performance.nix             # 性能/功耗：zram、sysctl、ananicy、观测工具（SATA ALPM 本机不支持）
+modules/system/sched.nix                   # 可选 sched_ext 试验开关（scx_loader + scx_bpfland，默认关闭）
 modules/system/terminal.nix                # kitty terminfo
 modules/hardware/mpfan.nix                 # 风扇控制
 modules/services/pipewire.nix              # 音频
@@ -137,13 +138,26 @@ xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/dpms-enabled
 
 ### 性能与功耗
 
-`modules/system/performance.nix` 做三项系统级低风险调整；桌面 DPMS 在 `home/xfce.nix`，两者均可独立回滚。
+`modules/system/performance.nix` 做以下系统级低风险调整；`modules/system/sched.nix` 是默认关闭的
+sched_ext 实验开关；桌面 DPMS 在 `home/xfce.nix`。三者均可独立回滚。
 
 | 项目 | 配置 | 复核 |
 | --- | --- | --- |
 | zram swap | 16 GiB 的 25%，zstd，priority 100 | `zramctl`、`swapon --show`、`cat /sys/block/zram0/comp_algorithm` |
 | zram 相关 sysctl | `swappiness=100`、`page-cluster=0`、`vfs_cache_pressure=50` | `sysctl vm.swappiness vm.page-cluster vm.vfs_cache_pressure` |
+| dirty 回写比例 | `dirty_ratio=10`、`dirty_background_ratio=3` | `sysctl vm.dirty_ratio vm.dirty_background_ratio` |
+| ananicy 应用优先级 | `ananicy-cpp` + CachyOS 规则（过滤 `Networking/ssh.rules`） | `systemctl status ananicy-cpp`、`ps -o pid,ni,comm -C firefox -C xfwm4 -C nix-daemon -C sshd` |
+| sched_ext（可选） | `my.performance.schedExt.enable` 默认 false；开时 `scx_bpfland` + Auto | `scxctl get`、`cat /sys/kernel/sched_ext/state` |
 | 启动菜单 | `boot.loader.timeout = 1`（原 5 秒） | `systemd-analyze` 看 loader 时间；开机按方向键/空格可停住菜单 |
+
+CachyOS 的取舍：只采用 stock 内核能承载的部分——ananicy 应用优先级、dirty 比例；sched_ext 作为
+默认关闭的开关。CachyOS 内核（BORE/BMQ/ADIOS/BBR3/v3/LTO/AutoFDO）需要换内核并重编
+`broadcom_sta`，本机不采用；100% zram、irqbalance、`game-performance`、`split_lock_detect=off`
+也不采用。ananicy 的 ssh 规则必须保持过滤，否则 `sshd` 会被降 nice 到 16，影响远程管理。
+
+`ps` 期望值：`firefox` 为 `-4`，`xfwm4` 为 `-12`，`nix-daemon` 为 `16`，`sshd` 为 `0`。若
+`sshd` 不是 `0`，先 `sudo systemctl stop ananicy-cpp` 恢复，再检查 `/etc/ananicy.d` 里是否还有
+`00-default/Networking/ssh.rules`。
 
 SATA ALPM 实测不可用：本机 Apple SSD 的 AHCI 控制器对 `link_power_management_policy` 的所有非
 `max_performance` 写入都返回 `EOPNOTSUPP`/`EINVAL`，因此配置中没有 udev 规则；
@@ -167,7 +181,9 @@ sudo intel_gpu_top            # 看 Video 引擎，验证硬解
 ```
 
 单项回滚：删除或注释 `modules/system/performance.nix` 中对应段落、`home/xfce.nix` 中的 DPMS 属性，
-重新求值后由用户重建。
+重新求值后由用户重建。ananicy/sched_ext 可先运行态 `sudo systemctl stop ananicy-cpp` /
+`sudo systemctl stop scx_loader`，再把 `services.ananicy.enable` 或
+`my.performance.schedExt.enable` 改为 `false` 后重建。
 
 回滚：
 
@@ -303,6 +319,12 @@ Deploy key 需在仓库 `Settings → Deploy keys` 添加，并勾选 **Allow wr
 - **DPMS 15 分钟熄屏**：由 `home/xfce.nix` 设置；看视频被误熄屏时调大 `dpms-on-ac-sleep/off` 或删除属性。
 - **zram 不是磁盘 swap**：`swapon --show` 里 `/dev/zram0` 的大小是未压缩容量；内存吃紧时先看
   `zramctl` 的 DATA/COMPR，必要时把 `memoryPercent` 从 25 调到 50。
+- **ananicy 会给 sshd 降 nice**：CachyOS 规则默认把 `sshd`/`sshd-session`/`ssh-agent` 设为
+  `BG_CPUIO`（nice 16）。`performance.nix` 已用 `runCommand` 过滤 `00-default/Networking/ssh.rules`；
+  升级规则包后若 `ps -o ni= -C sshd` 不是 0，先停 `ananicy-cpp` 再检查过滤路径。
+- **sched_ext 是实验项**：`my.performance.schedExt.enable` 默认 false。打开后 `/sys/kernel/sched_ext/state`
+  应为 `enabled`；桌面卡顿或 SSH 异常时先 `sudo systemctl stop scx_loader`，再决定是否关闭 option。
+  本机只有 2C/4T，`scx_bpfland` 不一定比 EEVDF 好，不要把它当成默认优化。
 - **SATA ALPM 不可用**：Apple SSD/AHCI 对所有非 `max_performance` 策略写入返回 `EOPNOTSUPP`/`EINVAL`；
   不要再加 `link_power_management_policy` 的 udev 规则，保持默认即可。
 
