@@ -1,132 +1,220 @@
-# 音量忽大忽小：成因分析与自动平衡方案
+# 音量忽大忽小：成因、实测与落地配置
 
-本文是"防止音量忽大忽小、实现自动音量平衡"的完整方案，包含机型背景、
-可选方案对比、已落地配置、验证步骤与回退路径。
+本文记录这台 Mac mini 作为客厅背景音乐播放器时，音量平衡问题的成因分析、
+实测数据、最终配置与调参方法。**所有数字都来自本机实测**，不是推测。
 
 ## 1. 现象拆解
 
-"音量忽大忽小"在桌面 Linux 上通常混着三件不同的事，解决手段也不同：
+"音量忽大忽小"混着四件不同的事，解决手段也不同：
 
 | 现象 | 根因 | 归属层 |
 | --- | --- | --- |
-| **A. 换歌/换视频，响度差一截** | 母带响度不同（流媒体普遍做 loudness normalization，本地文件往往没做） | 内容层 → 需要响度归一化 |
-| **B. 同一首歌里音量自己抽动** | 自动增益时间常数太短，或增益在静音段被顶到极端值后回落 | 处理层 → autogain 参数 |
-| **C. 音量超过 100% 后不线性 / 突然爆音** | PipeWire 的 `channelmix.max-volume` 截断、或 limiter 前级过载 | 路由层 → PipeWire + limiter |
+| **A. 换歌/换视频，响度差一截** | 母带响度不同（流媒体普遍做 loudness normalization，本地文件往往没做） | 内容层 → 响度归一化 |
+| **B. 同一首歌里音量自己抽动** | 自动增益时间常数太短，或静音段增益被顶到极端值后回落 | 处理层 → autogain 参数 |
+| **C. 起播瞬间音量剧增** | 自动增益从 1.0 起步，靠攻放时间慢慢收敛，前 0.3～0.5 s 基本直出；起播冲击越猛越明显 | 处理层 → 需要前置压缩 |
+| **D. 安静片段环境音量被抬得过大** | 自动增益的目标是「一切拉到 target」，环境音也会被拉上来 | 处理层 → silence 门限 |
+| **E. 不同软件默认音量差很多** | WirePlumber 的 `node.stream.restore-props` 逐应用记住了流音量 | 路由层 → 应用流音量 |
 
 本机历史情况：`modules/services/pipewire.nix` 早期给 USB DAC 设过
-`channelmix.max-volume = 0.216`，导致音量滑块在某个百分比后完全失效（现象 C），
+`channelmix.max-volume = 0.216`，导致音量滑块在某个百分比后完全失效，
 该设置已移除，DAC 现在使用 PipeWire 原生范围（100% = 1.0，默认上限 1.5）。
 
-## 2. 可选方案对比
+## 2. 两个被实测确认的关键根因
 
-| 方案 | 能力 | 成本/风险 | 结论 |
+### 2.1 autogain 实际是「旁路」状态
+
+`home/audio.nix` 生成的 preset 里写着 `bypass = false`，但运行态
+`~/.config/easyeffects/db/autogainrc` 是 `bypass=true`。
+
+EasyEffects 的参数优先级是 **`~/.config/easyeffects/db/<plugin>rc` > preset 文件**。
+这些 rc 是 GUI / 本地状态缓存，一旦存在就会盖掉 preset。当时整条链路等于直通：
+
+```
+安静片段输入 -43.8 LUFS  →  输出 -43.8 LUFS   （一个字节都没处理）
+```
+
+所以"自带的自动调节不好用"的第一层原因不是参数没调好，而是**它根本没在工作**。
+
+现已用 `home.activation.easyeffectsResetRuntimeDb` 在每次 activation 时删除
+`autogainrc` / `compressorrc` / `limiterrc`，让 preset 成为唯一事实来源。
+代价：GUI 里的临时微调会被重置——想长期保留就写回 `home/audio.nix`。
+
+### 2.2 每个应用被记住了不同的流音量
+
+`~/.local/state/wireplumber/stream-properties` 里（`restore-props = true`）：
+
+```
+bilibili      3.548  (+11 dB)   ← 起播巨响的直接来源
+spotify       0.025  (-32 dB)
+music role    0.031  (-30 dB)
+SPlayer-Next  1.000
+```
+
+bilibili 与 spotify 相差 **43 dB**。这个增益作用在 EasyEffects **之前**，
+所以任何链路内的响度处理都要先面对一个已经被放大 11 dB 的信号。
+
+处理办法见 §6。
+
+## 3. 方案对比
+
+| 方案 | 能力 | 实测结论 |
+| --- | --- | --- |
+| autogain（EBU R128） | 把素材拉到统一目标响度 | **部分采用**：能拉平跨曲目响度，但会把安静段硬拉到 target（§4） |
+| limiter | 只削峰，不改平均响度 | **采用**：末端兜底，不 boost |
+| compressor（向下） | 只压过响段，永不提升安静段 | **采用**：放在 autogain 之前，解决起播剧增 |
+| compressor（向上/多段 upward） | 能让"小声变大" | 不采用：正是"环境音量被抬过大"的来源 |
+| mpv `--replaygain` | 逐文件响度分析 | 可选补充，只覆盖单个播放器 |
+| 硬件 AGC | 无软件开销 | 本机功放不具备 |
+
+## 4. 实测数据（本机，EBU R128，`pw-record` 从 DAC monitor 端口回录）
+
+测试信号为 ffmpeg 合成的 440 Hz 正弦，电平精确可控：
+安静片段 −43.8 LUFS、正常音乐 −9.8 LUFS、起播冲击（0.5 s 高电平后接平稳段）。
+
+| 配置 | 安静片段(−43.8) | 起播瞬态 | 稳态 |
 | --- | --- | --- | --- |
-| **EasyEffects `autogain`（EBU R128）** | 实时测 LUFS，把素材拉到统一目标响度；有 silence 冻结机制 | 常驻一个 DSP 进程，多一条输出链路 | **采用**，本仓库已配置 |
-| EasyEffects `limiter` | 只削峰，不改平均响度 | 无 | **采用**，作为链路末端兜底 |
-| EasyEffects `compressor`（多段） | 压动态，能让"小声变大" | 会改音色，音乐欣赏场景容易听出"被压过" | 不采用（可手动加，但默认关） |
-| mpv / 播放器内 `--replaygain`、`--volume-normalization` | 逐文件响度分析 | 只覆盖单个播放器 | 可选补充（见 §5） |
-| 各应用内音量归一化（浏览器、Spotify） | 各自内置 | 标准不统一，跨应用仍不一致 | 可选补充 |
-| WirePlumber 层 `node.software-volume` / 软音量 | 不改响度 | 无 | 无关，不解决本问题 |
-| 硬件侧（功放/音箱自带 AGC） | 无软件开销 | 破坏性小但多数设备没有 | 不适用 |
+| 仅 autogain，sil=−55，target=−24 | −24.0（**抬 +20 dB**） | −13 | −24 |
+| 仅 autogain，sil=−35，target=−20 | −19.9（**抬 +24 dB**） | −14 | −20 |
+| 仅向下压缩，无 autogain | −33.0（不动） | −11 | 不归一 |
+| **compressor → autogain → limiter**（sil=−28, target=−22） | **−32.8（只抬 +11 dB）** | **−19** | **−22** |
 
-结论：**EasyEffects autogain + limiter 是这台机器上唯一能覆盖"所有应用"
-的方案**，因为 `EffectsPipelines.processAllOutputs = true` 会把每个应用的输出
-自动接到 EasyEffects 虚拟 sink，物理 DAC 仍是默认 sink（不设虚拟 sink 为默认，
-避免环路和路由混乱）。
+结论：
 
-## 3. 已落地配置
+- **silence-threshold 必须给到 −28 附近**。−35 不够：安静内容一旦被抬过阈值，
+  就重新进入增益环，最终仍被拉到接近 target。−28 时安静段稳定在 −32.8 LUFS。
+- **autogain 单独无法解决起播剧增**。它的增益从 1.0 起步，`attack_time = 0.1s`、
+  `release_time = 0.4s`（`src/autogain.hpp:98`），前 0.3～0.5 秒基本是原样直出。
+  实测切换 `reference`（Momentary / Shortterm / MS / MSI）对起播段毫无差别
+  （都是 −13 起），因为它只影响收敛后的取值，不影响初始收敛速度。
+- **前置向下 compressor 才咬得住起播**：`attack = 5ms`，在 autogain 还没反应时
+  先把高电平压下去，起播从 −13 降到 −19。
+- 前置限幅器（`limiter#0` 放在最前，阈值 −12）也能压起播，但它会连带压掉
+  正常段，副作用比 compressor 大，未采用。
 
-文件：`home/audio.nix`。链路：`autogain#0` → `limiter#0`。
+## 5. 已落地配置
+
+文件：`home/audio.nix`。链路：`compressor#0` → `autogain#0` → `limiter#0`。
 
 ```nix
+"compressor#0" = {
+  mode = "Downward";       # 只向下压，永不提升安静段
+  attack = 5.0;            # ms，咬住起播冲击
+  release = 250.0;         # ms，避免逐字呼吸
+  threshold = -16.0;
+  ratio = 4.0;
+  knee = -6.0;
+  makeup = 0.0;            # 关键：不做补偿增益
+  "boost-amount" = 0.0;    # 关键：关闭向上补偿
+};
 "autogain#0" = {
-  bypass = false;
-  target = -24.0;                       # 目标响度（LUFS），越低越安静
-  reference = "Geometric Mean (MS)";    # 用哪条响度测量做参考
-  "maximum-history" = 30;               # 增益积分窗口（秒）
-  "silence-threshold" = -55.0;          # 低于此值判定为静音，冻结增益
-  "input-gain" = 0.0;
-  "output-gain" = 0.0;
+  target = -22.0;                    # 比 EBU R128 默认 -23 略低，给 limiter 留余量
+  reference = "Geometric Mean (MS)"; # 1s 瞬时与 3s 短时的几何平均
+  "maximum-history" = 30;            # 增益积分窗口（秒），越大越稳
+  "silence-threshold" = -28.0;       # 低于此值整段跳过、增益冻结
 };
 "limiter#0" = {
-  bypass = false;
-  threshold = -1.5;                     # dBFS，只削峰
-  "gain-boost" = false;
+  threshold = -1.5;
+  "gain-boost" = false;    # 只削峰，不做自动增益补偿
 };
 ```
 
-### 参数为什么是这些值
+### 参数依据
 
-从 EasyEffects 8.3.2 源码（`src/autogain.cpp:270-312`）可以看到
-`reference` 实际是 7 个枚举，标签列表在
-`src/contents/kcfg/easyeffects_db_autogain.kcfg` 的 `referenceLabels`：
+- `reference` 是 7 个枚举，标签见 `src/contents/kcfg/easyeffects_db_autogain.kcfg`
+  的 `referenceLabels`。`Geometric Mean (MS)` = 枚举 4 = sqrt(|momentary × shortterm|)。
+  `Momentary` 跟手最快但最抖；`Integrated` 太迟钝；MS 是折中。
+- `silence-threshold` 的行为见 `src/autogain.cpp:258`：
+  `if (momentary > settings->silenceThreshold() && !failed)`——低于阈值时整段跳过，
+  `internal_output_gain` 保持不动。
+- `maximum-history` 合法范围 6–3600，默认 15。
+- `compressor` 的 `makeup` 与 `boost-amount` 必须为 0，否则又变成"向上补偿"，
+  会重现"安静段被抬高"。
 
-```
-0 Momentary
-1 Shortterm
-2 Integrated
-3 Geometric Mean (MSI)   = cbrt(momentary × shortterm × integrated)
-4 Geometric Mean (MS)    = sqrt(|momentary × shortterm|)
-5 Geometric Mean (MI)    = sqrt(|momentary × integrated)
-6 Geometric Mean (SI)    = sqrt(|shortterm × integrated)
-```
+## 6. 各应用流音量（B 站起播巨响的另一半原因）
 
-（`autogain.cpp` 里 case 4/5 的注释把它们都写成 MSI/MI 有笔误，以标签列表为准。）
+即使链路修好了，如果 bilibili 这条流本身是 152%，起播仍然会比别的应用响。
+两种处理方式，按需选用：
 
-- **`reference = "Geometric Mean (MS)"`**：1 秒瞬时响度与 3 秒短时响度的几何平均。
-  `Momentary` 跟手最快但最容易抖；`Integrated` 太迟钝，换曲后要很久才拉平；
-  MS 是两者的折中，属于"跨曲目跟得住、曲内不抽动"的档位。
-- **`maximum-history = 30`**（默认 15）：这是增益调节的历史窗口长度，加大后
-  短时电平起伏不会立刻推动增益。用户此前反馈的"抽动"主要来自这里，
-  15 → 30 是最有效的一档；若仍抖可继续加（合法范围 6–3600）。
-- **`silence-threshold = -55`**（默认 -70）：源码 `src/autogain.cpp:259` 有
-  `if (momentary > settings->silenceThreshold() && !failed)`——低于阈值时**整段跳过，
-  增益保持不动**。旧值 -70 太低，安静段落（环境音、留白、淡入淡出）仍被当作有声信号，
-  于是增益被一路顶到上限，正片声音一回来又猛掉一截，这就是"抽动"最典型的形态。
-  提到 -55 dBFS 让静音判定更早生效，直接消除这一现象。
-- **`target = -24`**：EBU R128 默认是 -23 LUFS，这里略低 1 dB，
-  给 limiter 保留更多余量；数值越低越安静（-20 比 -23 响，-26 比 -24 静）。
-- **limiter `threshold = -1.5` + `gain-boost = false`**：只削峰不做自动增益补偿，
-  避免 limiter 与 autogain 互相追逐产生呼吸感。
-
-## 4. 验证与复核
+**a) 把 bilibili 拉回 100%（推荐，一次性）**
 
 ```bash
-systemctl --user is-active easyeffects          # 应为 active
-wpctl status | sed -n '/ee_sink_group/,/^$/p'   # 应能看到 ee_soe_autogain / ee_soe_limiter
-wpctl inspect @DEFAULT_AUDIO_SINK@ | grep -E 'node.name|channelmix'
-# 默认 sink 必须仍是 alsa_output.usb-Musical_Fidelity...，且 channelmix 中无 max-volume
-
-# 播放一段"安静对白 → 突然大音量"的素材，观察 autogain 的实际增益
-journalctl --user -u easyeffects -b --no-pager | tail -30
+wpctl status | sed -n '/Streams/,$p'        # 找到 bilibili 的节点 id
+wpctl set-volume <id> 1.0                   # 归一到 100%
 ```
 
-判定标准：同一素材内音量不应再有"猛掉一截/猛涨一截"的台阶；
-不同素材切换时不应有明显响度差。若仍有台阶，按 §6 顺序调参。
+之后 `restore-props` 会把 1.0 记下来，下次起播就是正常电平。
 
-## 5. 可选叠加（默认未启用）
+**b) 让 EasyEffects 无视应用自带音量（更彻底）**
 
-- **mpv 侧**：`mpv --replaygain=track --volume-max=100` 对本地音乐做逐文件响度归一化。
-  与 EasyEffects 的 autogain 叠加会"双重归一化"，二者选一即可，优先保留
-  EasyEffects（覆盖所有应用），mpv 侧只在追求极致准确的音乐欣赏时打开。
-- **浏览器侧**：Firefox 无内置响度归一化，会被 EasyEffects 覆盖，无需单独配置。
-- **mic 侧**：本机不做录音处理，未启用任何 input 链路。
+在 `~/.config/easyeffects/db/easyeffectsrc` 里把 `StreamOutputs` 的设置改为
+不恢复应用流音量，或直接关掉 WirePlumber 的 `node.stream.restore-props`
+（这会影响所有应用的音量记忆，属于全局行为改变，要谨慎）：
 
-## 6. 调参顺序（出现问题时按此顺序改）
+```bash
+wpctl settings node.stream.restore-props false
+```
 
-1. **仍抽动** → 先加大 `maximum-history`（30 → 45 → 60）。
-2. **抽动伴随"静音后突然变大"** → 提高 `silence-threshold`（-55 → -50）。
-3. **整体偏吵/偏安静** → 调 `target`（每次 ±2 LUFS）；不要把 target 与 output-gain 一起改。
-4. **峰值仍爆** → 降低 limiter `threshold`（-1.5 → -2.5），不要开 `gain-boost`。
-5. **想更响但不想爆** → 先调功放/DAC 的模拟音量，再考虑 autogain `output-gain` 的负值（-3/-6）。
+本仓库采用 (a)：保留用户手动调音量的能力（每个应用各自记忆音量），
+只把明显异常的 152% 纠正回 100%。
 
-改完必须 `nixos-rebuild switch` 后 `systemctl --user restart easyeffects`，
+## 7. 用户手动调节空间
+
+链路设计上刻意保留了手动调节：
+
+- 物理 DAC 仍是系统默认 sink，XFCE 音量滑块直接控制它，**任何时候都有效**。
+- 各应用的流音量（`wpctl set-volume <stream-id>`）仍然独立记忆，
+  用户把某个应用调小，会一直保持。
+- EasyEffects 只做「限幅 + 响度对齐」，不接管音量控制权；
+  不会出现"调了滑块但声音不变"的情况。
+- 数字满刻度仍是 1.0；超过 100%（最高 1.5）属于数字增益，
+  limiter 只处理峰值，不替代功放音量。
+
+## 8. 验证与复核
+
+```bash
+systemctl --user is-active easyeffects                  # active
+wpctl status | grep -E 'ee_soe_'                        # 应看到 compressor/autogain/limiter
+cat ~/.config/easyeffects/db/autogainrc                 # bypass 不应为 true
+cat ~/.local/share/easyeffects/output/Macmini.json      # 与 home/audio.nix 一致
+wpctl get-volume @DEFAULT_AUDIO_SINK@                   # 滑块有效
+```
+
+实测方法（需要短暂外放，注意音量）：
+
+```bash
+# 1) 生成已知响度的测试片段
+ffmpeg -f lavfi -i "sine=frequency=440:duration=15,volume=-19dB" -ac 2 out.wav
+
+# 2) 从 DAC 的 monitor 端口回录（不能用默认 recorder，它会绑到麦克风）
+pw-record --rate 48000 --channels 2 --format s16 rec.wav &
+pw-link alsa_output.usb-Musical_Fidelity_..._DAC_24_96-00.analog-stereo:monitor_FL pw-record:input_FL
+pw-link alsa_output.usb-Musical_Fidelity_..._DAC_24_96-00.analog-stereo:monitor_FR pw-record:input_FR
+pw-play --target easyeffects_sink out.wav
+
+# 3) 量化
+ffmpeg -i rec.wav -af ebur128=peak=true -f null -
+```
+
+## 9. 调参顺序
+
+按这个顺序改，每次只动一项：
+
+1. **整体太响/太轻** → 改 autogain `target`（±2 LUFS 为一档）。
+2. **安静片段仍被抬得过多** → 把 `silence-threshold` 往上调（−28 → −26 → −24）。
+3. **起播仍有冲击** → 降 compressor `threshold`（−16 → −18）或提高 `ratio`（4 → 6）。
+4. **人声/音乐被压得没动态** → 降 compressor `ratio`（4 → 3）或抬高 `threshold`。
+5. **峰值仍爆** → 降 limiter `threshold`（−1.5 → −2.5），不要开 `gain-boost`。
+6. **某个应用单独偏响/偏轻** → 用 `wpctl set-volume <stream-id>` 调该应用，
+   不要去动全局参数。
+
+改完必须 `nixos-rebuild switch` 且 `systemctl --user restart easyeffects`；
 仅重建不会重启已在运行的 user service。
 
-## 7. 回退
+## 10. 回退
 
-- 关掉整套处理：`systemctl --user stop easyeffects`（临时）或把
-  `services.easyeffects.enable` 改为 `false`（持久）。
-- 只关 autogain 保留 limiter：`"autogain#0".bypass = true`。
-- 完全回到旧行为：`sudo nixos-rebuild switch --rollback`。
-- 注意：本机没有 `pactl`，排查要用 `wpctl` / `pw-top` / `pavucontrol`。
+- 临时关掉整套处理：`systemctl --user stop easyeffects`。
+- 只关某一级：把对应插件的 `bypass` 改为 `true`。
+- 完全回退：`sudo nixos-rebuild switch --rollback`。
+- 本机没有 `pactl`，排查用 `wpctl` / `pw-top` / `pavucontrol`。
+- 若 GUI 调参后行为"不按 preset 来"：说明 `db/*.rc` 又把它盖住了，
+  删掉对应 rc 再 `systemctl --user restart easyeffects`。
