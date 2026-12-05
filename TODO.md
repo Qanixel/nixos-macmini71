@@ -6,7 +6,13 @@
 -
 
 ### 已完成
-- easyeffect（autogain + limiter 响度归一化，见 docs/audio-loudness.md）
+- easyeffect 响度平衡重做：compressor（向下）→ autogain → limiter，
+  修复"运行态 bypass=true 导致链路直通"、起播剧增、安静段被过度抬升三个问题
+  （有实测数据，见 docs/audio-loudness.md）
+- EasyEffects 运行态 DB 缓存清理（home.activation，preset 成为唯一事实来源）
+- 运维 alias（nu/nt/nb/nroll/nev/nst/eel/eec/eedb/sv 等，见 home/shell.nix）
+- NixOS 26.11 → 27.05 升级（kernel 6.18.66），generation 39，音频链路复核正常
+- bilibili 流音量从 152%（3.548）修正为 100%，起播巨响的另一半原因已消除
 - bun（home-manager programs.bun，见 docs/toolchain.md）
 - lazygit（home-manager programs.lazygit，别名 lg）
 - 两个第三方 B 站客户端：bilimusic / bilimusic-electron（pkgs/ 自打包，不编译）
