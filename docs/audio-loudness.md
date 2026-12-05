@@ -135,6 +135,10 @@ bilibili 与 spotify 相差 **43 dB**。这个增益作用在 EasyEffects **之�
 即使链路修好了，如果 bilibili 这条流本身是 152%，起播仍然会比别的应用响。
 两种处理方式，按需选用：
 
+> 2026-12-06 更新：bilibili 那条已从 `channelVolumes: [3.548132, …]` 修正为 `[1.0, …]`，
+> 原文件备份在 `~/.local/state/wireplumber/stream-properties.bak-*`。
+> 注意实际生效的是 `channelVolumes`，同一条记录里的 `volume` 常常已经是 1.000000。
+
 **a) 把 bilibili 拉回 100%（推荐，一次性）**
 
 ```bash

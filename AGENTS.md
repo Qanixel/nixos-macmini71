@@ -8,7 +8,7 @@
 | 项目 | 值 |
 | --- | --- |
 | 硬件 | Apple Mac Mini 7,1（Late 2014，Haswell） |
-| 系统 | NixOS 26.11（nixos-unstable），x86_64-linux |
+| 系统 | NixOS 27.05（nixos-unstable，2026-12-06 由 26.11 升级），x86_64-linux |
 | 主机名 | `Macmini` |
 | 局域网地址 | `192.168.1.132`，SSH 端口 `22` |
 | 日常用户 | `qanix`（uid 1000，`wheel` 组，sudo 免密） |
@@ -209,26 +209,35 @@ nixos-rebuild list-generations           # 查看全部 generation
 
 - 物理 USB DAC 仍是系统默认 sink；EasyEffects 用 `EffectsPipelines.processAllOutputs = true`
   把应用输出自动接到自己的虚拟 sink，**不把虚拟 sink 设为默认**（上游推荐做法，避免环路和路由混乱）。
-- 启动时加载 output preset `Macmini`，链路为 `autogain#0` → `limiter#0`：
-  - autogain：EBU R128 响度归一化，`target = -24.0` LUFS、
-    `reference = "Geometric Mean (MS)"`、`maximum-history = 30` 秒、
-    `silence-threshold = -55.0` dBFS；用于拉平不同应用/视频之间的响度差，
-    并抑制静音段增益被顶到极端值造成的抽动（原理见 `docs/audio-loudness.md`）。
+- 启动时加载 output preset `Macmini`，链路为 `compressor#0` → `autogain#0` → `limiter#0`：
+  - compressor：`mode = "Downward"`、`threshold = -16`、`ratio = 4`、`attack = 5ms`、
+    `release = 250ms`、`makeup = 0`、`boost-amount = 0`。**只向下压，永不提升安静段**；
+    5ms 攻放用来咬住起播瞬态（autogain 自己的 attack 是 100ms，起播前 0.3～0.5 秒基本直出）。
+  - autogain：`target = -22.0` LUFS、`reference = "Geometric Mean (MS)"`、
+    `maximum-history = 30` 秒、`silence-threshold = -28.0` dBFS。
+    `silence-threshold` 必须给到 −28 附近：实测 −35 时安静内容翻倍被抬回到 −19.9 LUFS，
+    −28 时安静段稳定在 −32.8，只抬约 11 dB。
   - limiter：`threshold = -1.5` dBFS、`gain-boost = false`，只兜底峰值，不做自动增益补偿。
-  - `target` 数值越低越安静（-20 比 -23 更响，-26 比 -24 更安静）；若整体仍偏大，
+  - `target` 数值越低越安静（-20 比 -22 更响，-24 比 -22 更安静）；若整体仍偏大，
     可把 autogain 的 `output-gain` 调到 `-3.0`/`-6.0`，再考虑更低的 `target`。
   - Nix 只提供可复现的基础骨架；GUI 里临时微调只影响运行态，满意的参数可另存 preset 或写回这里。
+- **参数优先级陷阱**：EasyEffects 的 `~/.config/easyeffects/db/<plugin>rc` 优先级高于 preset 文件。
+  曾出现过 preset 写 `bypass=false`、运行态却是 `bypass=true`，整条链实际直通。
+  `home/audio.nix` 里的 `home.activation.easyeffectsResetRuntimeDb` 会在每次 activation
+  删除这三个 rc，保证 preset 是唯一事实来源。因此 GUI 里的微调在重建后会丢，要长期保留就写回 Nix。
 - 依赖系统已启用的 `programs.dconf`（见 `modules/desktop/remote.nix`）。
+- 完整实测数据、调参顺序与各应用流音量问题见 `docs/audio-loudness.md`。
 
 复核：
 
 ```bash
 systemctl --user is-active easyeffects
 journalctl --user -u easyeffects -b --no-pager | tail -30
-wpctl status
+wpctl status | grep -E 'ee_soe_'          # 应同时出现 compressor / autogain / limiter
+cat ~/.config/easyeffects/db/autogainrc   # bypass 不应为 true
+cat ~/.local/share/easyeffects/output/Macmini.json
 wpctl inspect @DEFAULT_AUDIO_SINK@ | grep -E 'node.name|channelmix'
 wpctl get-volume @DEFAULT_AUDIO_SINK@
-ls ~/.local/share/easyeffects/output/Macmini.json
 ```
 
 `channelmix` 里不应再出现 `max-volume = 0.216`；默认 sink 应仍是
@@ -236,14 +245,40 @@ ls ~/.local/share/easyeffects/output/Macmini.json
 （`wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.2`）应能实际改变音量；`1.0` 是数字满刻度参考，
 超过 100% 属于数字增益，limiter 只处理峰值，不替代功放音量。
 
+### 各应用流音量（B 站起播巨响的另一半原因）
+
+WirePlumber 的 `node.stream.restore-props = true` 会逐应用记住流音量。
+本机曾记录到 bilibili `3.548`（+11 dB）、spotify `0.025`（−32 dB），相差 43 dB，
+而这条增益作用在 EasyEffects **之前**。
+
+注意 `channelVolumes` 才是实际生效的字段；`volume` 常常是 1.000000 而
+`channelVolumes` 是 3.548132。**bilibili 那条已在 2026-12-06 修正为 1.0**
+（`stream-properties` 已备份为 `stream-properties.bak-*`，改完 `systemctl --user restart wireplumber` 生效）。
+查看与纠正：
+
+```bash
+grep -oE 'application.name:[^=]*=\{[^}]*\}' ~/.local/state/wireplumber/stream-properties
+wpctl status | sed -n '/Streams/,$p'    # 找当前流的节点 id
+wpctl set-volume <id> 1.0               # 把异常的应用归一到 100%
+```
+
+不要关掉全局的 `restore-props`——那会丢掉"用户手动调过某应用音量后一直保持"的能力。
+
 排障/回退：
 
 - EasyEffects 没起来：`systemctl --user start easyeffects`，再看 journal。
 - 改完 preset 但链路没变：`nixos-rebuild switch` 不一定会重启已在运行的 user service，
   执行 `systemctl --user restart easyeffects`，再用 `wpctl status` 确认
-  `ee_soe_autogain` / `ee_soe_limiter` 都已出现。
-- 响度忽大忽小或“抽动”：把 autogain 的 `maximum-history` 调大（如 15 → 30）会更稳，
-  `reference` 可换 `Geometric Mean (MS)` / `Shortterm`；目标响度改 `target`。
+  `ee_soe_compressor` / `ee_soe_autogain` / `ee_soe_limiter` 都已出现。
+- **`ee_soe_*` 只在有活跃音频流时才存在**：没有播放时 `wpctl status` 只显示
+  `ee_soe_output_level` / `ee_soe_spectrum`，这是正常现象，不代表插件没加载。
+  想在不外放的前提下确认链路，播一段静音 WAV（`pw-cat --playback --target easyeffects_sink`，
+  先把 sink 音量压到 0.02）再 `pw-cli ls Node | grep ee_soe_` 即可看到三个节点。
+- 参数在 GUI 里改了但重启后回退：这是设计行为（activation 清理 rc），把想要的写回 `home/audio.nix`。
+- 安静片段仍被抬得过多：把 autogain `silence-threshold` 往上调（−28 → −26 → −24）。
+- 起播仍有冲击：降 compressor `threshold`（−16 → −18）或提高 `ratio`（4 → 6）。
+- 音乐被压得没动态：降 compressor `ratio`（4 → 3）或抬高 `threshold`。
+- 响度忽大忽小或“抽动”：把 autogain 的 `maximum-history` 调大（如 30 → 45）会更稳。
 - 整体仍偏大：先调 autogain 的 `output-gain`（`-3.0` / `-6.0`），再降 `target`；
   limiter 的 `threshold` 只管峰值，不改变平均响度。
 - 想在 GUI 里试参数：直接运行 `easyeffects`；GUI 修改只影响当前运行态，满意后需写回 `home/audio.nix` 才会持久化。
@@ -251,6 +286,9 @@ ls ~/.local/share/easyeffects/output/Macmini.json
   或临时 `systemctl --user stop easyeffects`。
 - 完全回到旧行为：`sudo nixos-rebuild switch --rollback`，或 `git revert` 后重建。
 - 本机没有安装 `pactl`；用 `wpctl` / `pavucontrol`，`pw-top` 可看音频图负载。
+- **从 DAC 的 monitor 端口回录做实测**时，`pw-record --target <sink>.monitor` 会静默绑到麦克风
+  （录回全静音），必须用 `pw-link` 显式连 `monitor_FL/FR`；且回录前先固定 sink 音量，
+  否则跨次测量不可比。
 
 ## 5. 调试工具箱
 
