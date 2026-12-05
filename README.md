@@ -24,9 +24,16 @@ home/              home-manager 用户层（软件包、shell、桌面、音频�
 docs/              长文档：目录约定、音频响度方案
 ```
 
-分层约定与取舍理由见 [docs/repo-layout.md](./docs/repo-layout.md)；
-音量忽大忽小的成因与调参方法见 [docs/audio-loudness.md](./docs/audio-loudness.md)；
-bun / lazygit / nix-ld 的取舍见 [docs/toolchain.md](./docs/toolchain.md)。
+## 文档分工
+
+| 文件 | 内容 |
+| --- | --- |
+| [AGENTS.md](./AGENTS.md) | **操作手册**：连接、改→求值→重建→复核、别名、已知坑、回滚。接手先读这个 |
+| [docs/audio-loudness.md](./docs/audio-loudness.md) | 响度问题的成因、实测数据与调参顺序 |
+| [docs/repo-layout.md](./docs/repo-layout.md) | 目录分层约定与取舍理由 |
+| [docs/toolchain.md](./docs/toolchain.md) | bun / lazygit / nix-ld 的取舍 |
+
+原则：AGENTS.md 只写「不知道就会出错」的事，原理与数据放 `docs/`，不重复。
 
 ## 本仓库额外带的软件
 
