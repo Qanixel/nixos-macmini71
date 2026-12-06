@@ -24,7 +24,7 @@
 - 更改鼠标大小
 - kdeconnect
 - 配置字体
-- 把 ~/power-schedule.nix 收进仓库（modules/system/）或归档
+- ~~把 ~/power-schedule.nix 收进仓库（modules/system/）或归档~~ → 已完成：有用的 RTC 机制并入 modules/services/timer.nix，原件归档到 ~/archived/
 - 清理 ~/.cache/spotify（8.9 G）
 
 ### Useful Link
