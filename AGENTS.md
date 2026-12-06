@@ -14,7 +14,7 @@
 | 主机 | `Macmini`，`192.168.1.132:22`，用户 `qanix`（wheel，sudo 免密） |
 | 仓库 | 机器上 `/home/qanix/nixos-macmini71`；远端 `Qanixel/nixos-macmini71`（Deploy Key） |
 | 引导 | systemd-boot，保留最近 5 代；`/boot` 为 vfat |
-| 定时 | **每天 21:45 自动关机，07:15 rtcwake 唤醒**（`modules/services/timer.nix`） |
+| 定时 | **每天 21:45 自动关机，07:15 RTC 唤醒**（`modules/services/timer.nix`） |
 
 最后一行最容易踩：21:45 之后机器离线，长构建会被直接切断（曾因此在收尾阶段丢掉整次构建）。
 跨夜的工作要么赶在 21:45 前结束，要么等次日 07:15 之后再开始。
@@ -115,13 +115,14 @@ sched_ext 开关，桌面 DPMS 在 `home/xfce.nix`。三者可独立回滚。
 | dirty 回写 | `dirty_ratio=10`、`dirty_background_ratio=3` | `sysctl vm.dirty_ratio vm.dirty_background_ratio` |
 | ananicy | `ananicy-cpp` + CachyOS 规则（过滤 `Networking/ssh.rules`） | `ps -o pid,ni,comm -C sshd -C firefox -C xfwm4` |
 | sched_ext | `my.performance.schedExt.enable` 默认 false | `scxctl get`、`/sys/kernel/sched_ext/state` |
-| 启动菜单 | `boot.loader.timeout = 1` | 开机按方向键可停住菜单 |
+| 启动菜单 | `boot.loader.timeout = 3` | 开机按方向键可停住菜单；留出选旧代次的窗口 |
 
 - **ananicy 必须继续过滤 ssh 规则**，否则 `sshd` 被降 nice 16，影响远程管理。
   期望 `sshd`=0、`firefox`=−4、`xfwm4`=−12、`nix-daemon`=16。
 - SATA ALPM 本机写不进去（`EOPNOTSUPP`/`EINVAL`），保持 `max_performance` 属预期，别再加 udev 规则。
-- DPMS 空闲 10 min 挂起 / 15 min 熄屏；看视频被误熄屏就调大 `dpms-on-ac-sleep/off`，
-  运行时可 `xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/dpms-enabled -s false`。
+- **屏幕常亮是刻意设定**：`home/xfce.nix` 里 `dpms-enabled = false`，机器当客厅显示器用，
+  不要「顺手」把它打开。运行态核对：`xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/dpms-enabled`
+  应为 `false`。
 - CachyOS 只取 stock 内核能承载的部分（ananicy + dirty 比例）；换内核要重编 `broadcom_sta`，不采用。
 
 功耗采样（RAPL 只是封装功耗，不含显示器）：

@@ -26,8 +26,9 @@
   # ==================== 引导与系统基础 ====================
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 5;
-  # 菜单只停 1 秒，省约 4 秒启动时间；开机时按方向键/空格仍可停住菜单。
-  boot.loader.timeout = 1;
+  # 菜单停 3 秒：留出内核/Wi-Fi 出问题时按方向键选旧代次的窗口。
+  # （曾设 1 秒，几乎来不及反应；代价只是多 2 秒启动时间。）
+  boot.loader.timeout = 3;
   boot.loader.efi.canTouchEfiVariables = true;
 
   time.timeZone = "Asia/Shanghai";
@@ -100,6 +101,10 @@
   # ==================== 系统维护与 GC ====================
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
+
+  # store 里同一份构建产物会因路径不同而重复；auto-optimise 用硬链接去重。
+  # 对 31 GiB 的 store 收益明显，代价是每次构建后多一次指纹扫描。
+  nix.settings.auto-optimise-store = true;
 
   nix.gc = {
     automatic = true;
