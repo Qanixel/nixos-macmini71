@@ -148,6 +148,12 @@ sudo intel_gpu_top          # 看 Video 引擎，验证硬解
   `sudo systemctl stop scx_loader`。
 - **dlopen 的库 autoPatchelf 管不到**：Flutter 用裸文件名 dlopen `libsqlite3.so`，
   必须在 wrapper 里补 `LD_LIBRARY_PATH`（见 `pkgs/bilimusic/default.nix`）。
+- **桌面图标会因升级失效**：桌面上的 `.desktop` 是**用户文件的一份拷贝**，不是符号链接。
+  若其 `Exec=` 写的是绝对 `/nix/store/...` 路径，升级后旧路径被 GC 删除，双击就**毫无反应**
+  （既不报错也不启动）。本机 bilibili 图标正是这样坏掉过一次（指向 1.19.0-3，实际已到 1.20.0-2）。
+  `home/xdg.nix` 用 `xdg.desktopEntries` 提供稳定入口，`Exec=bilibili %u` 走 PATH，
+  随版本自动跟随。判断某个图标是否坏了：
+  `grep '^Exec=' ~/桌面/<x>.desktop`，再看该路径 `ls` 是否存在。
 
 ## 9. 回滚
 
