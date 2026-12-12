@@ -254,6 +254,11 @@ in
           "find * -delete*"
           "find * -exec*"
         ]
+        # 用户明确允许的 git 写操作：放在 deny 之后，最后匹配生效。
+        ++ shellRules "allow" [
+          "git push *"
+          "git * push *"
+        ]
         # 6) 敏感文件的读/写
         ++ [
           (rule "read" "*.env" "deny")
