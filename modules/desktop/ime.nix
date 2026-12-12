@@ -1,27 +1,31 @@
 { pkgs, ... }:
 
+let
+  # 用 nixpkgs 的 fcitx5-rime，并把词典换成雾凇拼音（rime-ice）。
+  # rime-ice 包不含 default.yaml；用户级 default.custom.yaml 在 home/ime.nix。
+  rime = pkgs.fcitx5-rime.override {
+    rimeDataPkgs = [ pkgs.rime-ice ];
+  };
+in
 {
-  # fcitx5 + 拼音。默认组里保留 keyboard-us 和 pinyin，
-  # 首次登录即有中文输入；用户之后在 GUI 里的配置写到 ~/.config/fcitx5，
-  # 会优先于这里生成的 /etc/xdg/fcitx5/profile。
   i18n.inputMethod = {
     enable = true;
     type = "fcitx5";
 
     fcitx5 = {
-      addons = [ pkgs.qt6Packages.fcitx5-chinese-addons ];
+      addons = [ rime ];
 
       settings.inputMethod = {
         "Groups/0" = {
           Name = "Default";
           "Default Layout" = "us";
-          DefaultIM = "pinyin";
+          DefaultIM = "rime";
         };
         "Groups/0/Items/0" = {
           Name = "keyboard-us";
         };
         "Groups/0/Items/1" = {
-          Name = "pinyin";
+          Name = "rime";
         };
       };
     };

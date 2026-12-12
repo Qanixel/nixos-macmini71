@@ -4,7 +4,8 @@ Mac Mini 7,1（Late 2014，Haswell）上的 NixOS 配置，nixos-unstable + home
 
 - 主机名：`Macmini`，局域网地址 `192.168.1.132`
 - 登录/交互 shell：fish；zsh 保留给脚本和 Agent
-- 桌面：XFCE + Catppuccin Mocha / Papirus / Docklike
+- 桌面：XFCE + Catppuccin Mocha / Papirus / Docklike；输入法 fcitx5 + Rime 雾凇拼音
+- 使用场景：厨房媒体影音电视，大部分时间鼠标操作；Onboard 屏幕键盘辅助
 - 编辑器：nixCats-nvim（Nix 装插件与 LSP，Lua 写配置）
 - Flatpak：nix-flatpak 声明式管理
 - 重建：`sudo nixos-rebuild switch --flake .#Macmini`（由机器上的用户执行）
@@ -42,7 +43,7 @@ docs/              原理、实测数据与调参顺序
 | [docs/audio-loudness.md](./docs/audio-loudness.md) | 响度问题的成因、实测数据与调参顺序 |
 | [docs/repo-layout.md](./docs/repo-layout.md) | 目录分层约定与取舍理由 |
 | [docs/toolchain.md](./docs/toolchain.md) | bun / lazygit / fish / nix-ld 的取舍 |
-| [docs/desktop.md](./docs/desktop.md) | XFCE 主题、面板、Docklike、壁纸与 Flatpak |
+| [docs/desktop.md](./docs/desktop.md) | XFCE 主题、面板、Rime 输入法、壁纸与 Flatpak |
 | [docs/neovim.md](./docs/neovim.md) | nixCats-nvim 结构、加插件/LSP、升级 |
 
 原则：AGENTS.md 只写「不知道就会出错」的事，原理与数据放 `docs/`，不重复。

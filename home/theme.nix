@@ -1,7 +1,8 @@
 { config, pkgs, ... }:
 
 let
-  # Catppuccin GTK 同时提供 GTK3/GTK4 与 xfwm4 主题资源。
+  # Catppuccin 只用于 GTK；它的 xfwm4 目录只有 themerc、没有边框 PNG，
+  # 直接拿来当窗口主题会完全没有标题栏。窗口边框改用 xfwm4 自带的完整 Default。
   catppuccin = pkgs.catppuccin-gtk.override {
     variant = "mocha";
     accents = [ "mauve" ];
@@ -50,8 +51,8 @@ in
     };
 
     xfwm4 = {
-      "general/theme" = "catppuccin-mocha-mauve-standard";
-      "general/title_font" = "Noto Sans CJK SC Bold 10";
+      "general/theme" = "Default";
+      "general/title_font" = "Noto Sans CJK SC Bold 12";
     };
 
     xfce4-desktop = {

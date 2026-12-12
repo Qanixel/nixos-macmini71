@@ -24,8 +24,11 @@ audio:
 
 # 输入法 / 剪贴板 / XFCE 快捷键状态
 desktop:
-  fcitx5-remote || true
+  fcitx5-remote -n || true
   xfconf-query -c xfce4-keyboard-shortcuts -p '/commands/custom/<Primary><Alt>t' || true
   xfconf-query -c xfce4-keyboard-shortcuts -p '/commands/custom/<Super>space' || true
   xfconf-query -c xfce4-panel -p '/plugins/clipman/settings/max-texts-in-history' || true
-  pgrep -a xfce4-clipman || true
+  ls -1 "$HOME"/.config/autostart/*clipman* 2>/dev/null || true
+  pgrep -af xfce4-clipman || true
+  grep '^Exec=' "$HOME/.config/autostart/onboard-autostart.desktop" 2>/dev/null || true
+  pgrep -af 'onboard' || true

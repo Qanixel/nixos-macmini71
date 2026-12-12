@@ -8,6 +8,8 @@
     ./spotify.nix
     ./xfce.nix
     ./theme.nix
+    ./ime.nix
+    ./onboard.nix
     ./audio.nix
     ./xdg.nix
     ./nvim.nix

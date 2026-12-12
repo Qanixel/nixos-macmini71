@@ -18,20 +18,24 @@
       "commands/custom/<Super>space" = "xfce4-popup-whiskermenu";
     };
 
-    # 顶部单面板：Whisker + Docklike + 通知 + 音量 + 托盘 + 时钟 + 会话 + 显示桌面。
-    # 旧 plugin-1..9 不再出现在 plugin-ids 里，保留其配置无副作用。
+    # 底部单面板 56px：Whisker + Docklike + 通知 + 音量 + 托盘 + Onboard + 时钟。
+    # 面板位置和插件顺序以 GUI 当前配置为准；icon-size=0 表示自动，不再强行 40。
     "xfce4-panel" = {
       panels = [ 1 ];
       "panels/dark-mode" = true;
-      "panels/panel-1/position" = "p=6;x=0;y=0";
+      "panels/panel-1/position" = "p=8;x=960;y=1051";
       "panels/panel-1/length" = 100.0;
       "panels/panel-1/size" = {
         type = "uint";
-        value = 36;
+        value = 56;
       };
       "panels/panel-1/icon-size" = {
         type = "uint";
-        value = 24;
+        value = 0;
+      };
+      "panels/panel-1/border-width" = {
+        type = "uint";
+        value = 0;
       };
       "panels/panel-1/mode" = {
         type = "uint";
@@ -46,25 +50,25 @@
         10
         11
         12
-        19
-        20
-        13
-        14
         15
-        21
-        16
-        17
+        13
+        19
+        14
+        20
         18
+        22
+        16
       ];
 
       "plugins/plugin-10" = "whiskermenu";
       "plugins/plugin-10/view-mode" = 0;
       "plugins/plugin-10/button-single-row" = true;
       "plugins/plugin-10/show-button-title" = false;
-      "plugins/plugin-10/launcher-icon-size" = 3;
-      "plugins/plugin-10/category-icon-size" = 2;
-      "plugins/plugin-10/menu-width" = 600;
-      "plugins/plugin-10/menu-height" = 520;
+      # 4 = 64px，3 = 48px；默认的 3/2 只有 48/32。
+      "plugins/plugin-10/launcher-icon-size" = 4;
+      "plugins/plugin-10/category-icon-size" = 3;
+      "plugins/plugin-10/menu-width" = 720;
+      "plugins/plugin-10/menu-height" = 600;
 
       "plugins/plugin-11" = "docklike";
 
@@ -91,9 +95,10 @@
 
       "plugins/plugin-15" = "systray";
       "plugins/plugin-15/square-icons" = true;
-      "plugins/plugin-15/symbolic-icons" = false;
+      "plugins/plugin-15/symbolic-icons" = true;
       "plugins/plugin-15/single-row" = false;
       "plugins/plugin-15/menu-is-primary" = false;
+      "plugins/plugin-15/icon-size" = 0;
 
       "plugins/plugin-16" = "clock";
       "plugins/plugin-16/mode" = {
@@ -104,30 +109,20 @@
         type = "uint";
         value = 3;
       };
-      "plugins/plugin-16/digital-time-font" = "JetBrainsMono Nerd Font 11";
+      "plugins/plugin-16/digital-time-font" = "JetBrainsMono Nerd Font 14";
       "plugins/plugin-16/digital-date-format" = "%m-%d %a";
       "plugins/plugin-16/tooltip-format" = "%A %d %B %Y";
       "plugins/plugin-16/show-seconds" = false;
       "plugins/plugin-16/show-week-numbers" = true;
 
-      "plugins/plugin-17" = "actions";
-      # 0 = 直接显示动作按钮；默认的菜单样式会显示用户名（Qanix）。
-      "plugins/plugin-17/appearance" = {
-        type = "uint";
-        value = 0;
-      };
-      "plugins/plugin-17/items" = [
-        "+lock-screen"
-        "+logout"
-        "+restart"
-        "+shutdown"
-      ];
-
       "plugins/plugin-18" = "showdesktop";
 
       "plugins/plugin-19" = "xfce4-clipman-plugin";
       "plugins/plugin-20" = "screenshooter";
-      "plugins/plugin-21" = "cpugraph";
+
+      # Onboard 屏幕键盘的显示/隐藏按钮，放在时钟左侧。
+      "plugins/plugin-22" = "launcher";
+      "plugins/plugin-22/items" = [ "onboard-toggle.desktop" ];
 
       # Clipman 的配置在 xfce4-panel 的 /plugins/clipman 下。
       # 保存历史、启用主选择区、按时间顺序排列，适合复制命令输出。
@@ -148,8 +143,10 @@
     fi
   '';
 
-  # Clipman 的桌面文件带 OnlyShowIn=XFCE，直接链到用户 autostart，
-  # 不接管 ~/.config/autostart 整个目录，避免覆盖已有 EasyEffects/onboard 条目。
-  home.file.".config/autostart/xfce4-clipman.desktop".source =
-    "${pkgs.xfce4-clipman-plugin}/share/applications/xfce4-clipman.desktop";
+  # Clipman 自己会在 ~/.config/autostart 生成
+  # xfce4-clipman-plugin-autostart.desktop；不要再从 Nix 追加第二份
+  # xfce4-clipman.desktop，否则登录时两个 autostart 同时拉起剪贴板管理器。
+  home.activation.cleanupLegacyClipmanAutostart = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run rm -f "$HOME/.config/autostart/xfce4-clipman.desktop"
+  '';
 }
