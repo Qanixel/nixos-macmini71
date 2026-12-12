@@ -22,6 +22,7 @@
       p7zip
 
       # utils
+      grc # fish 的 grc 插件需要真正的 grc 可执行文件
       ripgrep # recursively searches directories for a regex pattern
       fd # find entries in a directory (agent-friendly)
       ast-grep # structural search/rewrite; binary is ast-grep (not sg)

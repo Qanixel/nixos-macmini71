@@ -25,15 +25,22 @@
 | 10 | `whiskermenu` | 应用菜单，600×520，不显示按钮文字 |
 | 11 | `docklike` | 现代任务栏 |
 | 12 | `separator` | expand，推开左右 |
+| 19 | `xfce4-clipman-plugin` | 剪贴板历史 |
+| 20 | `screenshooter` | 截图 |
 | 13 | `notification-plugin` | 通知历史 |
 | 14 | `pulseaudio` | 音量，最大 100，关闭提示音 |
 | 15 | `systray` | 托盘 |
+| 21 | `cpugraph` | CPU 使用率曲线 |
 | 16 | `clock` | 24h，日期 `%m-%d %a`，JetBrainsMono 11 |
-| 17 | `actions` | 锁屏/注销/重启/关机 |
+| 17 | `actions` | 锁屏/注销/重启/关机（按钮式） |
 | 18 | `showdesktop` | 显示桌面 |
 
 位置字符串 `p=6;x=0;y=0` 是左上；想回到底部改成 `p=8;x=0;y=0`。
-旧 plugin-1..9/19 仍留在 XML 里但不在 `plugin-ids`，不影响显示。
+旧 plugin-1..9 仍留在 XML 里但不在 `plugin-ids`，不影响显示。
+
+插件类型名就是 `panel/plugins/<name>.desktop` 的文件名：clipman 是
+`xfce4-clipman-plugin`（不是 `clipman`），screenshooter 是 `screenshooter`。
+actions 的 `items` 必须带 `+` 前缀（如 `+shutdown`），否则不会显示按钮。
 
 `xfconf` 写入后由 `home.activation.xfcePanelReload` 执行 `xfce4-panel -r`。
 手工重载：`xfce4-panel -r`；主题不刷新时 `xfsettingsd --replace` 或重新登录。
@@ -43,7 +50,8 @@
 - 默认配置在 `/etc/xdg/xfce4/panel/docklike.rc`（`environment.etc` 生成）。
 - 插件首次改设置后写 `~/.config/xfce4/panel/docklike-11.rc`，之后以用户文件优先；
   所以不要把这个 rc 做成 Nix 只读 symlink。
-- 固定项默认 `firefox.desktop;bilibili.desktop;spotify.desktop;`。
+- 固定项默认 `firefox;bilibili;spotify;alacritty;`。**不要带 `.desktop` 后缀**：
+  docklike 内部按去掉后缀的 id 匹配，带后缀会退化成齿轮图标。
 
 ## 壁纸
 

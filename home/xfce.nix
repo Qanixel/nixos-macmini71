@@ -19,7 +19,7 @@
     };
 
     # 顶部单面板：Whisker + Docklike + 通知 + 音量 + 托盘 + 时钟 + 会话 + 显示桌面。
-    # 旧 plugin-1..9/19 不再出现在 plugin-ids 里，保留其配置无副作用。
+    # 旧 plugin-1..9 不再出现在 plugin-ids 里，保留其配置无副作用。
     "xfce4-panel" = {
       panels = [ 1 ];
       "panels/dark-mode" = true;
@@ -31,7 +31,7 @@
       };
       "panels/panel-1/icon-size" = {
         type = "uint";
-        value = 22;
+        value = 24;
       };
       "panels/panel-1/mode" = {
         type = "uint";
@@ -46,9 +46,12 @@
         10
         11
         12
+        19
+        20
         13
         14
         15
+        21
         16
         17
         18
@@ -108,14 +111,23 @@
       "plugins/plugin-16/show-week-numbers" = true;
 
       "plugins/plugin-17" = "actions";
+      # 0 = 直接显示动作按钮；默认的菜单样式会显示用户名（Qanix）。
+      "plugins/plugin-17/appearance" = {
+        type = "uint";
+        value = 0;
+      };
       "plugins/plugin-17/items" = [
-        "lock-screen"
-        "logout"
-        "restart"
-        "shutdown"
+        "+lock-screen"
+        "+logout"
+        "+restart"
+        "+shutdown"
       ];
 
       "plugins/plugin-18" = "showdesktop";
+
+      "plugins/plugin-19" = "xfce4-clipman-plugin";
+      "plugins/plugin-20" = "screenshooter";
+      "plugins/plugin-21" = "cpugraph";
 
       # Clipman 的配置在 xfce4-panel 的 /plugins/clipman 下。
       # 保存历史、启用主选择区、按时间顺序排列，适合复制命令输出。

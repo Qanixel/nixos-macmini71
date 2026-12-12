@@ -1,23 +1,37 @@
 { ... }:
 
 {
-  # 桌面/开始菜单里的 bilibili 入口。
-  #
-  # 为什么需要覆盖：nixpkgs 自带的 entry 里写的是**绝对 store 路径**
-  #   Exec=/nix/store/xxxx-bilibili-1.19.0-3/bin/bilibili %u
-  # 一旦升级 bilibili，旧 store 路径被 GC 删除，桌面上的拷贝就成了死链接
-  # （点击无反应，也不报错）。这里改用 PATH 里的 bilibili，随版本自动跟随。
-  xdg.desktopEntries.bilibili = {
-    name = "哔哩哔哩";
-    genericName = "Bilibili 桌面客户端";
-    comment = "哔哩哔哩桌面版";
-    exec = "bilibili %u";
-    icon = "io.github.msojocs.bilibili";
-    terminal = false;
-    categories = [
-      "AudioVideo"
-      "Video"
-    ];
-    settings.StartupWMClass = "bilibili";
-  };
+  # 启用 XDG 用户数据目录；桌面入口写到 ~/.local/share/applications，
+  # docklike / whiskermenu 都能稳定找到。
+  xdg.enable = true;
+
+  # 不用 xdg.desktopEntries：当前 home-manager 与 nixpkgs 的
+  # makeDesktopItem 在 extraConfig 上不兼容（HM 仍传，nixpkgs 已移除）。
+  # 直接用 xdg.dataFile 写标准 .desktop 文本，稳定且可读。
+  xdg.dataFile."applications/bilibili.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=哔哩哔哩
+    GenericName=Bilibili 桌面客户端
+    Comment=哔哩哔哩桌面版
+    Exec=bilibili %u
+    Icon=io.github.msojocs.bilibili
+    Terminal=false
+    Categories=AudioVideo;Video;
+    StartupWMClass=bilibili
+  '';
+
+  xdg.dataFile."applications/spotify.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Spotify
+    GenericName=音乐播放器
+    Comment=Spotify 桌面客户端
+    Exec=spotify %U
+    Icon=spotify-client
+    Terminal=false
+    Categories=Audio;Music;Player;
+    MimeType=x-scheme-handler/spotify;
+    StartupWMClass=spotify
+  '';
 }

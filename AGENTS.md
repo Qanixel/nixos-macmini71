@@ -231,6 +231,12 @@ sudo intel_gpu_top          # 看 Video 引擎，验证硬解
 - **XFCE 面板/主题由 Nix 写**：运行态在 `xfconf`，但 GUI 里的改动在下一次 activation 会被覆盖；
   要长期保留就写回 `home/xfce.nix` / `home/theme.nix`。Docklike 的 `pinned` 默认值在
   `/etc/xdg/xfce4/panel/docklike.rc`，插件自己写 `~/.config/xfce4/panel/docklike-11.rc`。
+  `pinned` 用去后缀 id（`firefox;bilibili;...`），带 `.desktop` 会退化成齿轮图标。
+- **`xdg.desktopEntries` 当前不可用**：本仓库的 home-manager 仍向 nixpkgs 的
+  `makeDesktopItem` 传已移除的 `extraConfig`，会在启用 `xdg.enable` 后求值失败。
+  桌面入口改用 `xdg.dataFile."applications/*.desktop".text` 手写（见 `home/xdg.nix`）。
+- **面板插件类型名**是 `share/xfce4/panel/plugins/<name>.desktop` 的文件名：
+  clipman 是 `xfce4-clipman-plugin`，不是 `clipman`；actions 的 `items` 需要 `+` 前缀。
 - **壁纸键依赖输出名**：当前是 `monitorHDMI-2`；换接口后要改 `home/theme.nix` 的键。
 
 ## 10. 回滚
@@ -268,7 +274,8 @@ Deploy key 需在仓库 `Settings → Deploy keys` 勾上 **Allow write access**
 - **Neovim**：nixCats-nvim，配置在 `home/nvim/`，插件/LSP 在 `home/nvim.nix`；详见
   `docs/neovim.md`。`EDITOR=nvim`。
 - **XFCE**：Catppuccin Mocha + Mauve、Papirus-Dark、Bibata-Modern-Ice；顶部 36px 面板
-  （Whisker + Docklike + 通知 + 音量 + 托盘 + 时钟 + 会话 + 显示桌面）。详见 `docs/desktop.md`。
+  （Whisker + Docklike + 剪贴板 + 截图 + 通知 + 音量 + 托盘 + CPU + 时钟 + 会话 + 显示桌面）。
+  详见 `docs/desktop.md`。
 - **输入法**：fcitx5（`modules/desktop/ime.nix`），默认组含 `keyboard-us` + `pinyin`；
   `fcitx5-remote -t` 切换中英，`fcitx5-remote -s pinyin` 选拼音，`fcitx5-diagnose` 排查。
   用户 GUI 配置写到 `~/.config/fcitx5`，优先于生成的 `/etc/xdg/fcitx5/profile`。

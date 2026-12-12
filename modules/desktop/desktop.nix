@@ -17,6 +17,7 @@
     xfce4-whiskermenu-plugin # Modern application menu
     xfce4-clipman-plugin # Clipboard manager (X11)
     xfce4-docklike-plugin # Modern dock-style taskbar
+    xfce4-cpugraph-plugin # CPU graph panel plugin
     catppuccin-gtk
     papirus-icon-theme
     bibata-cursors
@@ -33,7 +34,7 @@
   # 所以这里只放 XDG_CONFIG_DIRS 下的默认文件，避免只读 symlink 妨碍插件保存。
   environment.etc."xdg/xfce4/panel/docklike.rc".text = ''
     [user]
-    pinned=firefox.desktop;bilibili.desktop;spotify.desktop;
+    pinned=firefox;bilibili;spotify;alacritty;
     showPreviews=true
     previewWidth=320
     previewHeight=200
