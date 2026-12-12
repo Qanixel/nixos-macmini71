@@ -290,7 +290,7 @@ in
       # NixOS 全局规则
 
       - 本机是 NixOS；优先修改 /home/qanix/nixos-macmini71 里的 Nix 文件，不用命令式安装。
-      - 在仓库内先读 AGENTS.md 与 PROJECT-CARDS.md；项目规则优先于本段。
+      - 在仓库内先读 AGENTS.md（工作约定 R1–R9 在开头）；项目规则优先于本段。
       - 用户意图不明确时先问，不要猜着改。
       - 未经明确要求，不运行 nixos-rebuild switch、nix flake update、git push 或 GC。
       - 不声称未运行的检查通过。

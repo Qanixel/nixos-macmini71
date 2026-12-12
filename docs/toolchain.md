@@ -1,4 +1,4 @@
-# bun、lazygit 与 nix-ld
+# bun、lazygit、shell 与 nix-ld
 
 ## bun（`home/programs.nix`）
 
@@ -11,9 +11,25 @@ Haswell 正好适用（非 baseline 产物要求 AVX2，Haswell 桌面型号支�
 
 ## lazygit
 
-`gui.nerdFonts = false`：本机没装 Nerd Font，关掉后用 ASCII 图标，不会出现豆腐块。
+`gui.nerdFonts = true`：已安装 JetBrainsMono Nerd Font，图标不再出现豆腐块。
 配置写 `~/.config/lazygit/config.yml`（仅当 `settings != {}` 时生成），别名 `lg`。
 配 zellij 用：SSH 断线 `zellij attach` 回来，lazygit 交互状态还在。
+
+## fish / zsh 分工
+
+- **fish 是登录/交互 shell**（`users.users.qanix.shell = pkgs.fish`），插件
+  `grc` / `fzf-fish` / `forgit` / `autopair`，提示符用 starship 的
+  `catppuccin-powerline` 预设。
+- **zsh 保留**：Agent 的 shell 工具在 `home/opencode.nix` 里固定为 zsh，脚本和
+  `zsh -ic 'nev'` 也继续可用。不要因为 fish 成为默认 shell 就删除 zsh。
+- 别名定义在 `home/shell.nix`，三种 shell 共享；`zellij` 的 `default_shell` 是 fish。
+
+## nixCats 与 nix-flatpak
+
+- Neovim 用 nixCats-nvim，结构见 `docs/neovim.md`；`home/nvim/` 下的 Lua 文件
+  构建前必须 `git add`。
+- Flatpak 用 nix-flatpak，应用列表在 `modules/services/flatpak.nix`；详见
+  `docs/desktop.md`。
 
 ## nix-ld：已开启，且不需要为 bun/lazygit 改动
 

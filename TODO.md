@@ -1,33 +1,15 @@
-### xfce桌面环境更改项目
-- 更改了桌面环境的dpi (在外观设置里面)
-- 更改了壁纸
-- 更改了面板位置
-- 更改了gtk主题
--
+# TODO
 
-### 已完成
-- easyeffect 响度平衡重做：compressor（向下）→ autogain → limiter，
-  修复"运行态 bypass=true 导致链路直通"、起播剧增、安静段被过度抬升三个问题
-  （有实测数据，见 docs/audio-loudness.md）
-- EasyEffects 运行态 DB 缓存清理（home.activation，preset 成为唯一事实来源）
-- 运维 alias（nu/nt/nb/nroll/nev/nst/eel/eec/eedb/sv 等，见 home/shell.nix）
-- NixOS 26.11 → 27.05 升级（kernel 6.18.66），generation 39，音频链路复核正常
-- bilibili 流音量从 152%（3.548）修正为 100%，起播巨响的另一半原因已消除
-- bun（home-manager programs.bun，见 docs/toolchain.md）
-- lazygit（home-manager programs.lazygit，别名 lg）
-- 两个第三方 B 站客户端：bilimusic / bilimusic-electron（pkgs/ 自打包，不编译）
+## 待办
 
-### Todo 项目
-- vim 体验优化
-- 配置文件进一步分体化
-- onboard
-- 更改鼠标大小
-- kdeconnect
-- 配置字体
-- ~~把 ~/power-schedule.nix 收进仓库（modules/system/）或归档~~ → 已完成：有用的 RTC 机制并入 modules/services/timer.nix，原件归档到 ~/archived/
-- 清理 ~/.cache/spotify（8.9 G）
+- [ ] XFCE 面板实机微调：Docklike 固定项、面板位置/图标尺寸
+- [ ] nixCats-nvim：补常用键位与按语言拆分 Lua 模块
+- [ ] 鼠标指针大小与输入法候选框字体细调
+- [ ] 检查三个 Flatpak 应用是否仍在使用，不用就从 `modules/services/flatpak.nix` 移除
+- [ ] 清理 `~/.config` 下旧备份与失效符号链接（已清一轮，后续按需）
+- [ ] 视需要把 `~/bin` 下仍在用的手工二进制纳入 `pkgs/`
 
-### Useful Link
+## 记录
 
-电台连接
-http://radio.023520.xyz:8000/708090
+- 电台：http://radio.023520.xyz:8000/708090
+- 历史变更看 `git log`；工作约定见 `AGENTS.md` 的 R1–R9。

@@ -1,7 +1,7 @@
 # 仓库分层约定
 
 新增文件前先读这里，避免又长出「什么都往 home/ 里塞」的熵。
-目录树见 `AGENTS.md` §3，本文只讲**为什么这么分**。
+目录树见 `AGENTS.md` §4，本文只讲**为什么这么分**。
 
 ## 分层规则
 
@@ -11,6 +11,8 @@
 | `modules/{hardware,system,services,desktop}/` | 这台机器要不要它、装在哪一层 | 一个关注点一个文件 |
 | `pkgs/<name>/` | 它怎么从上游产物变成 store 路径 | **不 import 任何模块**，用 `callPackage` 标准形参 |
 | `home/` | 用户层怎么配 | 通过 `home/default.nix` 挂载 |
+| `home/nvim/` | 编辑器的 Lua 配置 | nixCats 的 `luaPath`；构建前必须 `git add` |
+| `assets/` | 需要入库的静态资源 | 目前只有壁纸，`home/theme.nix` 链接到用户目录 |
 | `docs/` | 为什么要这样、怎么排查 | AGENTS.md 不承载长篇原理 |
 
 挂载点只有两个：系统级 `hosts/Macmini/default.nix`，用户级 `home/default.nix`。
@@ -35,11 +37,11 @@
 
 ## 家目录侧（不在 Nix 管理内，仅供参考）
 
-| 现状 | 问题 | 建议 |
-| --- | --- | --- |
-| `~/.cache/spotify` 8.9 G | 缓存无上限，挤占根分区 | 删除（会重新下载）或单独设上限 |
-| `~/bin/ninimenu` 76 M | 手工放置的二进制，升级靠记忆 | 长期留就纳入 `pkgs/` |
-| `~/power-schedule.nix` 257 行在仓库外 | 仓库无引用，容易失传 | 移进 `modules/system/` 或归档 |
-| `~/OldDSnix` 2.0 M | 旧配置残留 | 确认无用后删除 |
+| 现状 | 说明 |
+| --- | --- |
+| `~/.cache` 约 0.5 G | 目前正常；`~/.cache/spotify` 的 8.9 G 已清理 |
+| `~/bin/ninimenu` 76 M | 旧手工二进制，已归档/清理，长期需要就纳入 `pkgs/` |
+| `~/OldDSnix` 2 M | 旧配置残留，已移入 `~/archived/` |
+| `~/power-schedule.nix` | 已归档；有用的 RTC 机制在 `modules/services/timer.nix` |
 
 这些是「用户数据摆放」，不是 Nix 配置结构问题，仓库无需为此改动。
