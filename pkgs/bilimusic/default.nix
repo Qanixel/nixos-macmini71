@@ -1,22 +1,23 @@
-{ lib
-, stdenv
-, fetchurl
-, unzip
-, autoPatchelfHook
-, makeWrapper
-, gtk3
-, pango
-, cairo
-, gdk-pixbuf
-, atk
-, glib
-, libepoxy
-, fontconfig
-, harfbuzz
-, alsa-lib
-, pipewire
-, libpulseaudio
-, zlib
+{
+  lib,
+  stdenv,
+  fetchurl,
+  unzip,
+  autoPatchelfHook,
+  makeWrapper,
+  gtk3,
+  pango,
+  cairo,
+  gdk-pixbuf,
+  atk,
+  glib,
+  libepoxy,
+  fontconfig,
+  harfbuzz,
+  alsa-lib,
+  pipewire,
+  libpulseaudio,
+  zlib,
 }:
 
 # NaivG/bilimusic —— Flutter 桌面客户端。
@@ -34,7 +35,7 @@ stdenv.mkDerivation (finalAttrs: {
   version = "1.12.0";
 
   src = fetchurl {
-    url = "https://github.com/NaivG/bilimusic/releases/download/1.12.0%2B356/bilimusic_linux-x64-1.12.0.356.zip";
+    url = "https://github.com/NaivG/bilimusic/releases/download/${finalAttrs.version}%2B356/bilimusic_linux-x64-${finalAttrs.version}.356.zip";
     hash = "sha256-78JfqBo/nY9EDawOVB030JaK0K8zd2gUaEJMB/jfBLg=";
   };
 

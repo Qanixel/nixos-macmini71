@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ ... }:
 
 {
   # 允许运行预编译的动态链接二进制（VS Code Remote-SSH 服务端、

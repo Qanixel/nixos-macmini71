@@ -1,7 +1,8 @@
-{ lib
-, pkgs
-, appimageTools
-, fetchurl
+{
+  lib,
+  pkgs,
+  appimageTools,
+  fetchurl,
 }:
 
 # HanversionOvO/BiliMusic —— Electron 客户端。

@@ -74,7 +74,10 @@ in
     unitConfig = {
       # 关掉默认依赖，否则会被拉到 basic.target 之后，Before= 就失去意义
       DefaultDependencies = false;
-      Before = [ "shutdown.target" "reboot.target" ];
+      Before = [
+        "shutdown.target"
+        "reboot.target"
+      ];
     };
     wantedBy = [ "shutdown.target" ];
     serviceConfig = {

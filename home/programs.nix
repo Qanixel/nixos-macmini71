@@ -4,13 +4,17 @@
   # git 相关配置
   programs.git = {
     enable = true;
-    settings.user.name = "Qanix";
-    settings.user.email = "Qanix@outlook.it";
+    settings.user = {
+      name = "Qanix";
+      email = "Qanix@outlook.it";
+    };
   };
 
   # 启用 starship，这是一个漂亮的 shell 提示符
   programs.starship = {
     enable = true;
+    # catppuccin-powerline 预设：与桌面/编辑器配色一致，使用 Nerd Font 图标。
+    presets = [ "catppuccin-powerline" ];
     # 自定义配置
     settings = {
       add_newline = false;
@@ -34,12 +38,22 @@
   programs.lazygit = {
     enable = true;
     settings = {
-      gui.nerdFonts = false; # 本机没有装 Nerd Font
-      gui.language = "zh-CN";
-      gui.theme.lightTheme = false;
+      gui = {
+        nerdFonts = true; # 已安装 JetBrainsMono Nerd Font
+        language = "zh-CN";
+        theme.lightTheme = false;
+      };
       git.paging.colorArg = "always";
     };
   };
+
+  # nix-index + comma：查文件属于哪个包、临时运行未安装命令。
+  # 数据库由 flake input nix-index-database 提供，避免在本机重建索引。
+  programs.nix-index = {
+    enable = true;
+    symlinkToCacheHome = true;
+  };
+  programs.nix-index-database.comma.enable = true;
 
   # alacritty - 一个跨平台终端，带 GPU 加速功能
   programs.alacritty = {

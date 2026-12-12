@@ -1,8 +1,8 @@
 { pkgs, ... }:
 
 {
-  # 所有 shell 共享的别名（bash / zsh / fish 都会生效）
-  # 运维最常用的几件事：重建、求值、看音频链路、查日志、回滚。
+  # 所有 shell 共享的别名（bash / zsh / fish 都会生效）。
+  # 登录与交互 shell 是 fish；zsh 保留给脚本与 Agent 的非交互工具链。
   home.shellAliases = {
     # —— nixos-rebuild ——
     nu = "sudo nixos-rebuild switch --flake /home/qanix/nixos-macmini71#Macmini";
@@ -37,44 +37,56 @@
     # —— 系统状态 ——
     zr = "zramctl; swapon --show";
     pw = "powertop --time=30";
+
+    ls = "lsd";
   };
 
   programs.bash = {
     enable = true;
     enableCompletion = true;
-    shellAliases = {
-      k = "kubectl";
-    };
   };
 
+  # zsh 只作为兼容层：脚本、Agent 的非交互 shell、以及偶尔手动 `zsh`。
   programs.zsh = {
     enable = true;
     enableCompletion = true;
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
-    shellAliases = {
-      ls = "lsd";
-    };
-    oh-my-zsh = {
-      enable = true;
-      plugins = [
-        "git"
-      ];
-      theme = "robbyrussell";
-    };
   };
 
+  # 登录 / 交互 shell。
   programs.fish = {
     enable = true;
+    interactiveShellInit = "set -g fish_greeting ''";
     plugins = [
-      # Enable a plugin (here grc for colorized command output) from nixpkgs
-      { name = "grc"; src = pkgs.fishPlugins.grc.src; }
+      # 彩色命令输出
+      {
+        name = "grc";
+        src = pkgs.fishPlugins.grc.src;
+      }
+      # fzf 的 Ctrl+R / Ctrl+T 绑定
+      {
+        name = "fzf-fish";
+        src = pkgs.fishPlugins.fzf-fish.src;
+      }
+      # git + fzf 的交互命令
+      {
+        name = "forgit";
+        src = pkgs.fishPlugins.forgit.src;
+      }
+      # 括号/引号自动配对
+      {
+        name = "autopair";
+        src = pkgs.fishPlugins.autopair.src;
+      }
     ];
   };
 
   programs.fzf = {
     enable = true;
     enableFishIntegration = true;
+    enableZshIntegration = true;
+    enableBashIntegration = true;
   };
 
   programs.zoxide = {
@@ -88,11 +100,27 @@
   # 断线重连后 `zellij attach` 恢复；会话由 linger 保活。
   programs.zellij = {
     enable = true;
+
+    # X11 剪贴板走 xclip；Wayland 的 wl-copy 在 XFCE 会话里不可用。
+    # copy_on_select 让鼠标选中即复制，适合 agent 抓取输出。
+    extraConfig = ''
+      copy_command "xclip -selection clipboard"
+      copy_clipboard "system"
+      copy_on_select true
+      mouse_mode true
+      scroll_buffer_size 50000
+      show_startup_tips false
+      show_release_notes false
+      default_shell "fish"
+    '';
   };
 
   # direnv + nix-direnv：进入含 .envrc（use flake）的目录自动加载开发环境
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;
+    enableFishIntegration = true;
+    enableZshIntegration = true;
+    enableBashIntegration = true;
   };
 }

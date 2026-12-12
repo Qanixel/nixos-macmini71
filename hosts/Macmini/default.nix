@@ -2,7 +2,12 @@
 # your system. Help is available in the configuration.nix(5) man page, on
 # https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
 
-{ config, pkgs, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 {
   imports = [
@@ -18,6 +23,7 @@
     ../../modules/system/performance.nix
     ../../modules/system/sched.nix
     ../../modules/desktop/desktop.nix
+    ../../modules/desktop/ime.nix
     ../../modules/system/terminal.nix
   ];
 
@@ -34,17 +40,17 @@
   time.timeZone = "Asia/Shanghai";
 
   i18n.defaultLocale = "zh_CN.UTF-8";
-  i18n.extraLocaleSettings = {
-    LC_ADDRESS = "zh_CN.UTF-8";
-    LC_IDENTIFICATION = "zh_CN.UTF-8";
-    LC_MEASUREMENT = "zh_CN.UTF-8";
-    LC_MONETARY = "zh_CN.UTF-8";
-    LC_NAME = "zh_CN.UTF-8";
-    LC_NUMERIC = "zh_CN.UTF-8";
-    LC_PAPER = "zh_CN.UTF-8";
-    LC_TELEPHONE = "zh_CN.UTF-8";
-    LC_TIME = "zh_CN.UTF-8";
-  };
+  i18n.extraLocaleSettings = lib.genAttrs [
+    "LC_ADDRESS"
+    "LC_IDENTIFICATION"
+    "LC_MEASUREMENT"
+    "LC_MONETARY"
+    "LC_NAME"
+    "LC_NUMERIC"
+    "LC_PAPER"
+    "LC_TELEPHONE"
+    "LC_TIME"
+  ] (_: "zh_CN.UTF-8");
 
   # ==================== 网络与主机名 ====================
   networking.hostName = "Macmini";
@@ -61,35 +67,49 @@
   boot.kernelModules = [ "wl" ];
   boot.extraModulePackages = [ config.boot.kernelPackages.broadcom_sta ];
   hardware.enableAllFirmware = true;
-  boot.blacklistedKernelModules = [ "b43" "bcma" "brcmfmac" "brcmsmac" "ssb" "mac80211" ];
-
-  nixpkgs.config.allowUnfree = true;
-  # broadcom-sta 被标记为 insecure，版本号会随内核升级变化，
-  # rebuild 报版本不匹配时按提示更新此列表。
-  nixpkgs.config.permittedInsecurePackages = [
-    "broadcom-sta-6.30.223.271-59-6.18.54"
-    "broadcom-sta-6.30.223.271-59-7.2.7"
-    "broadcom-sta-6.30.223.271-63-6.18.59"
-    "broadcom-sta-6.30.223.271-63-6.18.64"
-    "broadcom-sta-6.30.223.271-63-6.18.66"
+  hardware.cpu.intel.updateMicrocode = true;
+  boot.blacklistedKernelModules = [
+    "b43"
+    "bcma"
+    "brcmfmac"
+    "brcmsmac"
+    "ssb"
+    "mac80211"
   ];
+
+  nixpkgs.config = {
+    allowUnfree = true;
+    # broadcom-sta 被标记为 insecure，名称固定但版本号随内核升级变化。
+    # 用谓词按包名放行，避免每次 nup 后手工追版本；其他 insecure 包仍会被拒绝。
+    allowInsecurePredicate = pkg: lib.getName pkg == "broadcom-sta";
+  };
 
   # ==================== 用户与软件包 ====================
 
   users.users.qanix = {
     isNormalUser = true;
     description = "Qanix";
-    extraGroups = [ "networkmanager" "wheel" ];
-    shell = pkgs.zsh;
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+    ];
+    shell = pkgs.fish;
   };
 
   security.sudo.wheelNeedsPassword = false;
 
-  programs.firefox.enable = true;
-  programs.fish.enable = true;
-  programs.zsh.enable = true;
+  programs = {
+    firefox.enable = true;
+    fish.enable = true;
+    zsh.enable = true;
+  };
 
-  environment.variables.EDITOR = "vim";
+  # UI 用 Noto Sans CJK，终端/编辑器用 Nerd Font。
+  fonts.packages = with pkgs; [
+    noto-fonts-cjk-sans
+    nerd-fonts.jetbrains-mono
+  ];
+
   environment.systemPackages = with pkgs; [
     vim-full
     git
@@ -100,7 +120,16 @@
 
   # ==================== 系统维护与 GC ====================
 
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  # 控制日志占用，避免长期运行后 journal 无限增长。
+  services.journald.settings.Journal = {
+    SystemMaxUse = "500M";
+    RuntimeMaxUse = "100M";
+  };
+
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
 
   # store 里同一份构建产物会因路径不同而重复；auto-optimise 用硬链接去重。
   # 对 31 GiB 的 store 收益明显，代价是每次构建后多一次指纹扫描。

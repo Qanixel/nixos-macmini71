@@ -14,7 +14,10 @@
     exec = "bilibili %u";
     icon = "io.github.msojocs.bilibili";
     terminal = false;
-    categories = [ "AudioVideo" "Video" ];
+    categories = [
+      "AudioVideo"
+      "Video"
+    ];
     settings.StartupWMClass = "bilibili";
   };
 }

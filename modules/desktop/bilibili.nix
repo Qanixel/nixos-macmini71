@@ -17,35 +17,33 @@
 # ─────────────────────────────────────────────────────────────
 { pkgs, ... }:
 {
-  environment.systemPackages =
-    with pkgs;
-    [
-      # ── 官方桌面客户端 ────────────────────────────────────
-      # 需要 nixpkgs.config.allowUnfree = true（已在 configuration.nix 打开）
-      bilibili
+  environment.systemPackages = with pkgs; [
+    # ── 官方桌面客户端 ────────────────────────────────────
+    # 需要 nixpkgs.config.allowUnfree = true（已在 hosts/Macmini/default.nix 打开）
+    bilibili
 
-      # ── 备用方案 A：mpv + yt-dlp 直接看 B 站 ───────────────
-      # yt-dlp 对 B 站的支持是一等公民（有专门的 extractor，
-      # 支持合集、番剧、收藏夹、UP 主空间等 URL 形式）。
-      # mpv 的 VA-API 支持与 Chromium 无关，所以在 Haswell 上
-      # 硬解**确实可用** —— 这是这台机器上看 1080p60 最省 CPU 的方式。
-      mpv
-      yt-dlp
+    # ── 备用方案 A：mpv + yt-dlp 直接看 B 站 ───────────────
+    # yt-dlp 对 B 站的支持是一等公民（有专门的 extractor，
+    # 支持合集、番剧、收藏夹、UP 主空间等 URL 形式）。
+    # mpv 的 VA-API 支持与 Chromium 无关，所以在 Haswell 上
+    # 硬解**确实可用** —— 这是这台机器上看 1080p60 最省 CPU 的方式。
+    mpv
+    yt-dlp
 
-      # ── 备用方案 B：终端版客户端（可选，适合 SSH 里刷 B 站）──
-      # bilibili-tui
+    # ── 备用方案 B：终端版客户端（可选，适合 SSH 里刷 B 站）──
+    # bilibili-tui
 
-      # ── 顺手准备一些"看视频"必备的小工具 ────────────────────
-      # 下载 B 站视频/音频（配合 yt-dlp 使用）
-      # 注意：BBDown / bililive-go 目前不在 nixpkgs 里，不要指望能直接装
-      aria2 # 多线程下载器（yt-dlp 可以 -N 或 --downloader aria2c 调用）
-      mediainfo # 查看视频的真实编码格式（验证是不是 AVC）
-    ];
+    # ── 顺手准备一些"看视频"必备的小工具 ────────────────────
+    # 下载 B 站视频/音频（配合 yt-dlp 使用）
+    # 注意：BBDown / bililive-go 目前不在 nixpkgs 里，不要指望能直接装
+    aria2 # 多线程下载器（yt-dlp 可以 -N 或 --downloader aria2c 调用）
+    mediainfo # 查看视频的真实编码格式（验证是不是 AVC）
+  ];
 
   # ─────────────────────────────────────────────────────────
   #  部署后自检：确认 bilibili 客户端真的在硬解
   #
-  #  ① 先确认客户端启动时带上了我们注入的参数：
+  #  ① 先确认 nixpkgs 的 wrapper 已注入硬解参数：
   #       ps aux | grep -o -- '--enable-features=[^ ]*' | head
   #     应该能看到包含 AcceleratedVideoDecodeLinuxGL 的那一串。
   #
