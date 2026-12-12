@@ -143,10 +143,11 @@
     fi
   '';
 
-  # Clipman 自己会在 ~/.config/autostart 生成
-  # xfce4-clipman-plugin-autostart.desktop；不要再从 Nix 追加第二份
-  # xfce4-clipman.desktop，否则登录时两个 autostart 同时拉起剪贴板管理器。
-  home.activation.cleanupLegacyClipmanAutostart = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  # 面板 clipman 插件自己持有 org.xfce.clipman；用户 autostart 会再拉起一个
+  # daemon，触发“剪贴板管理器已经运行”弹窗。系统 autostart 已是 Hidden=true，
+  # 这里清掉用户目录下的两个 autostart，只保留面板插件单实例。
+  home.activation.cleanupClipmanAutostart = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run rm -f "$HOME/.config/autostart/xfce4-clipman.desktop"
+    run rm -f "$HOME/.config/autostart/xfce4-clipman-plugin-autostart.desktop"
   '';
 }

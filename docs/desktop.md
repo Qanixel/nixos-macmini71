@@ -33,15 +33,15 @@ screenshooter → showdesktop → Onboard launcher → clock。
 - dconf：`start-minimized=false`、`show-status-icon=false`、窗口 700×205、位置 `1175,754`、
   `force-to-top=true`；登录后键盘显示，面板按钮可隐藏。
 - 用户 autostart 覆盖包自带的 `onboard-autostart.desktop`，命令为 `onboard --startup-delay=3.0`。
-- 面板 launcher（plugin 22）运行 `onboard-toggle`：用 `xdotool` 找到 Onboard 的
-  override-redirect 窗口，`windowunmap` / `windowmap` 切换显示，不依赖 systray 状态图标。
+- 面板 launcher（plugin 22）运行 `onboard-toggle`：只对宽度 >300 的 700×205 主键盘做
+  `windowmap`/`windowunmap`；隐藏时清掉 10×10/20×20 辅助窗口，避免屏幕中央冒出小窗。
 
 ### Clipman
 
-只保留 Clipman 自己生成的 `~/.config/autostart/xfce4-clipman-plugin-autostart.desktop`。
-不要再从 Nix 写 `~/.config/autostart/xfce4-clipman.desktop`，否则登录时两个 autostart 同时启动。
-`home/xfce.nix` 的 activation 会清理旧符号链接；登录后 `ls ~/.config/autostart/*clipman*`
-应只有一个文件。
+面板 clipman 插件自己持有 `org.xfce.clipman`，这是唯一的剪贴板管理器实例。系统 autostart
+是 `Hidden=true`；**不要保留用户 autostart**，否则会和插件同时启动并弹“已经运行”。
+`home/xfce.nix` 的 activation 会删除 `xfce4-clipman.desktop` 和
+`xfce4-clipman-plugin-autostart.desktop`；登录后 `ls ~/.config/autostart/*clipman*` 应为空。
 
 ### Docklike
 

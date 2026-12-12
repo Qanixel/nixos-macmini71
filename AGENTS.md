@@ -192,8 +192,8 @@ sudo intel_gpu_top          # 看 Video 引擎，验证硬解
 - **nixCats 的文件必须先进 Git**：`home/nvim/` 里的 Lua 文件未 `git add` 时 flake 看不到，构建前先 `git add home/nvim`。
 - **XFCE 面板/主题由 Nix 写**：运行态在 `xfconf`，GUI 改动在下一次 activation 会被覆盖；长期保留写回 `home/xfce.nix` / `home/theme.nix`。Docklike 默认在 `/etc/xdg/xfce4/panel/docklike.rc`，插件自己写 `~/.config/xfce4/panel/docklike-11.rc`；`pinned` 用去后缀 id，带 `.desktop` 会退化成齿轮图标。
 - **xfwm4 用 `Default`，不要指回 Catppuccin**：当前 `catppuccin-gtk` 的 xfwm4 只有 `themerc`、没有边框 PNG，指过去会完全没有标题栏。GTK 仍用 Catppuccin；标题字体 12。
-- **Clipman 只保留一个 autostart**：它自己生成 `~/.config/autostart/xfce4-clipman-plugin-autostart.desktop`；不要再从 Nix 写 `xfce4-clipman.desktop`，否则登录重复启动。`home/xfce.nix` 会清理旧链接。
-- **Onboard 用面板 launcher，不用 systray 图标**：`home/onboard.nix` 设 `start-minimized=false`、`show-status-icon=false`；plugin 22 运行 `onboard-toggle`，用 `xdotool windowunmap/windowmap` 切换 override-redirect 窗口。
+- **Clipman 只由面板插件启动**：插件自己持有 `org.xfce.clipman`；系统 autostart 是 `Hidden=true`，用户 autostart 会和插件抢启动并弹“已经运行”。`home/xfce.nix` 的 activation 删除 `xfce4-clipman.desktop` 与 `xfce4-clipman-plugin-autostart.desktop`，不要再加回来。
+- **Onboard 用面板 launcher，不用 systray 图标**：`home/onboard.nix` 设 `start-minimized=false`、`show-status-icon=false`；plugin 22 的 `onboard-toggle` 只 map 宽度 >300 的主键盘，隐藏时连 10×10/20×20 辅助窗口一起 unmap。
 - **`xdg.desktopEntries` 不可用**：HM 仍向 `makeDesktopItem` 传已移除的 `extraConfig`，启用后求值失败；用 `xdg.dataFile` 手写（`home/xdg.nix`）。
 - **面板插件类型名**是 `share/xfce4/panel/plugins/<name>.desktop` 的文件名：clipman 是 `xfce4-clipman-plugin`，不是 `clipman`；launcher 的 `items` 用带 `.desktop` 的文件名。
 - **壁纸键依赖输出名**：当前是 `monitorHDMI-2`；换接口后要改 `home/theme.nix` 的键。
@@ -232,6 +232,6 @@ Deploy key 需在仓库 `Settings → Deploy keys` 勾上 **Allow write access**
 - **Neovim**：nixCats-nvim，配置在 `home/nvim/`，插件/LSP 在 `home/nvim.nix`；详见 `docs/neovim.md`。`EDITOR=nvim`。
 - **XFCE**：Catppuccin Mocha + Mauve、Papirus-Dark、Bibata-Modern-Ice；底部 56px 面板、图标自动，xfwm4 用 `Default`（原因见 §9）。详见 `docs/desktop.md`。
 - **输入法**：fcitx5 + Rime 雾凇（`modules/desktop/ime.nix` + `home/ime.nix`），默认方案 `rime_ice`；`fcitx5-remote -n` 看当前方案，`-s rime` 切换，`fcitx5-diagnose` 排查。`~/.config/fcitx5/profile` 的旧 pinyin 默认值由 activation 一次性迁移；switch 不重启旧 fcitx5，若仍不是 `rime` 就重新登录。
-- **剪贴板**：X11 用 `xclip` / `xsel`，`wl-copy` 在 XFCE 会话里不可用。Clipman 只保留自己生成的单一 autostart，50 条文本历史；Zellij 的 `copy_command` 也是 `xclip`。
+- **剪贴板**：X11 用 `xclip` / `xsel`，`wl-copy` 在 XFCE 会话里不可用。Clipman 只由面板插件持有 `org.xfce.clipman`，不保留用户 autostart，50 条文本历史；Zellij 的 `copy_command` 也是 `xclip`。
 - XFCE 快捷键：`Ctrl+Alt+T` 开 alacritty，`Super+Space` 开 whiskermenu；`just desktop` 汇总 fcitx5、快捷键、Clipman 与 Onboard 状态。
 - SSH 只允许 `qanix`（root 禁止）；客户端 agent 由 `gcr-ssh-agent` 提供，不要再开 `programs.ssh.startAgent`。远程目录用 `sshfs`，长连接用 mosh。改 `AllowUsers` 后先 `sshd -t` 再重建。

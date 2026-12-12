@@ -1,14 +1,23 @@
 { pkgs, ... }:
 
 let
-  # 面板按钮：优先切换现有 Onboard 窗口；没有进程时启动并显示。
-  # Onboard 窗口是 override-redirect，wmctrl 看不到，所以用 xdotool 按窗口名找。
+  # 面板按钮：只切换 700×205 的主键盘窗口；Onboard 还有 10×10/20×20 辅助窗口，
+  # 一起 map 会在屏幕中央冒出小窗，所以辅助窗口只在隐藏时清理，不再显示。
   onboard-toggle = pkgs.writeShellScriptBin "onboard-toggle" ''
     set -u
     XDOTOOL=${pkgs.xdotool}/bin/xdotool
 
     search_all() {
       $XDOTOOL search --all --name '^Onboard$' 2>/dev/null || true
+    }
+
+    keyboard_ids() {
+      for w in $(search_all); do
+        width=$($XDOTOOL getwindowgeometry --shell "$w" 2>/dev/null | awk -F= '/^WIDTH=/{print $2}')
+        if [ -n "$width" ] && [ "$width" -gt 300 ]; then
+          echo "$w"
+        fi
+      done
     }
 
     keyboard_visible() {
@@ -21,28 +30,42 @@ let
       return 1
     }
 
-    ids="$(search_all)"
-    if [ -z "$ids" ]; then
+    hide_all() {
+      for id in $(search_all); do
+        $XDOTOOL windowunmap "$id" 2>/dev/null || true
+      done
+    }
+
+    show_keyboard() {
+      for id in $(keyboard_ids); do
+        $XDOTOOL windowmap "$id" 2>/dev/null || true
+      done
+    }
+
+    kids="$(keyboard_ids)"
+    if [ -z "$kids" ]; then
       ${pkgs.onboard}/bin/onboard --startup-delay=0 >/dev/null 2>&1 &
       for _ in 1 2 3 4 5 6 7 8 9 10; do
         sleep 0.5
-        ids="$(search_all)"
-        [ -n "$ids" ] && break
+        kids="$(keyboard_ids)"
+        [ -n "$kids" ] && break
       done
-      for id in $ids; do
-        $XDOTOOL windowmap "$id" 2>/dev/null || true
-      done
+      if [ -n "$kids" ]; then
+        show_keyboard
+        for id in $(search_all); do
+          if printf '%s\n' "$kids" | grep -qx "$id"; then
+            continue
+          fi
+          $XDOTOOL windowunmap "$id" 2>/dev/null || true
+        done
+      fi
       exit 0
     fi
 
     if keyboard_visible; then
-      for id in $ids; do
-        $XDOTOOL windowunmap "$id" 2>/dev/null || true
-      done
+      hide_all
     else
-      for id in $ids; do
-        $XDOTOOL windowmap "$id" 2>/dev/null || true
-      done
+      show_keyboard
     fi
   '';
 in

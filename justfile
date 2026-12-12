@@ -28,7 +28,7 @@ desktop:
   xfconf-query -c xfce4-keyboard-shortcuts -p '/commands/custom/<Primary><Alt>t' || true
   xfconf-query -c xfce4-keyboard-shortcuts -p '/commands/custom/<Super>space' || true
   xfconf-query -c xfce4-panel -p '/plugins/clipman/settings/max-texts-in-history' || true
-  ls -1 "$HOME"/.config/autostart/*clipman* 2>/dev/null || true
-  pgrep -af xfce4-clipman || true
+  ls -1 "$HOME"/.config/autostart/*clipman* 2>/dev/null || echo 'clipman autostart: 0'
+  busctl --user list 2>/dev/null | grep org.xfce.clipman || true
   grep '^Exec=' "$HOME/.config/autostart/onboard-autostart.desktop" 2>/dev/null || true
   pgrep -af 'onboard' || true
