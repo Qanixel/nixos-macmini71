@@ -18,7 +18,10 @@
     xfce4-clipman-plugin # Clipboard manager (X11)
     xfce4-docklike-plugin # Modern dock-style taskbar
     xfce4-cpugraph-plugin # CPU graph panel plugin
-    catppuccin-gtk
+    (catppuccin-gtk.override {
+      variant = "mocha";
+      accents = [ "mauve" ];
+    })
     papirus-icon-theme
     bibata-cursors
   ];
