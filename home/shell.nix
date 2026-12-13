@@ -40,6 +40,7 @@
     pw = "powertop --time=30";
 
     ls = "lsd";
+    vim = "nvim";
   };
 
   # bash：仅作兼容层（脚本 shebang 常见 #!/bin/bash）。
