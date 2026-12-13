@@ -52,7 +52,7 @@
 
       nixosConfigurations = {
         Macmini = nixpkgs.lib.nixosSystem {
-          system = system;
+          inherit system;
           specialArgs = { inherit inputs; };
           modules = [
             ./hosts/Macmini/hardware-configuration.nix
@@ -61,11 +61,13 @@
             inputs.nix-flatpak.nixosModules.nix-flatpak
             home-manager.nixosModules.home-manager
             {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.extraSpecialArgs = { inherit inputs; };
-              home-manager.users.qanix = ./home/default.nix;
-              home-manager.backupFileExtension = "backup";
+              home-manager = {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                extraSpecialArgs = { inherit inputs; };
+                users.qanix = ./home/default.nix;
+                backupFileExtension = "backup";
+              };
             }
           ];
         };

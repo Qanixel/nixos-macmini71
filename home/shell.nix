@@ -13,7 +13,8 @@
     # 只求值不构建：改完配置先用它确认 flake 能展开
     nev = "nix eval --raw /home/qanix/nixos-macmini71#nixosConfigurations.Macmini.config.system.build.toplevel.drvPath";
     ncheck = "nix flake check /home/qanix/nixos-macmini71";
-    nfmt = "nixfmt /home/qanix/nixos-macmini71";
+    # 等价于 just fmt：会跳过 hardware-configuration.nix（R8）
+    nfmt = "just --justfile /home/qanix/nixos-macmini71/justfile fmt";
     nup = "nix flake update --flake /home/qanix/nixos-macmini71";
 
     # —— 仓库 ——
@@ -41,86 +42,77 @@
     ls = "lsd";
   };
 
-  programs.bash = {
-    enable = true;
-    enableCompletion = true;
-  };
+  # bash：仅作兼容层（脚本 shebang 常见 #!/bin/bash）。
+  # zsh：脚本、Agent 的非交互 shell、以及偶尔手动 `zsh`。
+  # fish：登录 / 交互 shell。
+  programs = {
+    # enableCompletion 的 default 是 true，不写。
+    bash.enable = true;
 
-  # zsh 只作为兼容层：脚本、Agent 的非交互 shell、以及偶尔手动 `zsh`。
-  programs.zsh = {
-    enable = true;
-    enableCompletion = true;
-    autosuggestion.enable = true;
-    syntaxHighlighting.enable = true;
-  };
+    zsh = {
+      enable = true;
+      autosuggestion.enable = true;
+      syntaxHighlighting.enable = true;
+    };
 
-  # 登录 / 交互 shell。
-  programs.fish = {
-    enable = true;
-    interactiveShellInit = "set -g fish_greeting ''";
-    plugins = [
-      # 彩色命令输出
-      {
-        name = "grc";
-        src = pkgs.fishPlugins.grc.src;
-      }
-      # fzf 的 Ctrl+R / Ctrl+T 绑定
-      {
-        name = "fzf-fish";
-        src = pkgs.fishPlugins.fzf-fish.src;
-      }
-      # git + fzf 的交互命令
-      {
-        name = "forgit";
-        src = pkgs.fishPlugins.forgit.src;
-      }
-      # 括号/引号自动配对
-      {
-        name = "autopair";
-        src = pkgs.fishPlugins.autopair.src;
-      }
-    ];
-  };
+    fish = {
+      enable = true;
+      interactiveShellInit = "set -g fish_greeting ''";
+      plugins = [
+        # 彩色命令输出
+        {
+          name = "grc";
+          src = pkgs.fishPlugins.grc.src;
+        }
+        # fzf 的 Ctrl+R / Ctrl+T 绑定
+        {
+          name = "fzf-fish";
+          src = pkgs.fishPlugins.fzf-fish.src;
+        }
+        # git + fzf 的交互命令
+        {
+          name = "forgit";
+          src = pkgs.fishPlugins.forgit.src;
+        }
+        # 括号/引号自动配对
+        {
+          name = "autopair";
+          src = pkgs.fishPlugins.autopair.src;
+        }
+      ];
+    };
 
-  programs.fzf = {
-    enable = true;
-    enableFishIntegration = true;
-    enableZshIntegration = true;
-    enableBashIntegration = true;
-  };
+    # fzf 自带包注入，不要在 home/packages.nix 再列一次。
+    # enable{Fish,Zsh,Bash}Integration 的 default 取自 home.shell.enable*Integration（都为 true），
+    # 系统里只装了 fish/zsh/bash 三种 shell，因此这三个开关不必逐个写。
+    fzf.enable = true;
 
-  programs.zoxide = {
-    enable = true;
-    enableFishIntegration = true;
-    enableZshIntegration = true;
-    enableBashIntegration = true;
-  };
+    zoxide.enable = true;
 
-  # zellij：终端复用器。默认不自动接管新终端，手动 `zellij` 启动，
-  # 断线重连后 `zellij attach` 恢复；会话由 linger 保活。
-  programs.zellij = {
-    enable = true;
+    # zellij：终端复用器。默认不自动接管新终端，手动 `zellij` 启动，
+    # 断线重连后 `zellij attach` 恢复；会话由 linger 保活。
+    # 包由模块自动注入，不要在 home/packages.nix 再列一次。
+    zellij = {
+      enable = true;
 
-    # X11 剪贴板走 xclip；Wayland 的 wl-copy 在 XFCE 会话里不可用。
-    # copy_on_select 让鼠标选中即复制，适合 agent 抓取输出。
-    extraConfig = ''
-      copy_command "xclip -selection clipboard"
-      copy_clipboard "system"
-      copy_on_select true
-      mouse_mode true
-      scroll_buffer_size 50000
-      show_startup_tips false
-      show_release_notes false
-      default_shell "fish"
-    '';
-  };
+      # X11 剪贴板走 xclip；Wayland 的 wl-copy 在 XFCE 会话里不可用。
+      # copy_on_select 让鼠标选中即复制，适合 agent 抓取输出。
+      extraConfig = ''
+        copy_command "xclip -selection clipboard"
+        copy_clipboard "system"
+        copy_on_select true
+        mouse_mode true
+        scroll_buffer_size 50000
+        show_startup_tips false
+        show_release_notes false
+        default_shell "fish"
+      '';
+    };
 
-  # direnv + nix-direnv：进入含 .envrc（use flake）的目录自动加载开发环境
-  programs.direnv = {
-    enable = true;
-    nix-direnv.enable = true;
-    enableFishIntegration = true;
-    enableZshIntegration = true;
-    enableBashIntegration = true;
+    # direnv + nix-direnv：进入含 .envrc（use flake）的目录自动加载开发环境
+    direnv = {
+      enable = true;
+      nix-direnv.enable = true;
+    };
   };
 }

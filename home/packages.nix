@@ -5,6 +5,10 @@
   # 这些软件将仅在当前用户下可用，不会影响系统级别的配置
   # 建议将所有 GUI 软件，以及与 OS 关系不大的 CLI 软件，都通过 home.packages 安装
   # mkAfter：固定放在各模块自动加入的包之后，保证合并顺序与重构前一致。
+  #
+  # 注意：sed/tar/gawk/which/zstd/xz/strace 已由系统 corePackages/defaultPackages
+  # 提供同名 bin，不要在这里重复声明；fzf/zellij 由 programs.fzf / programs.zellij
+  # 模块自动注入，也不在这里列。
   home.packages = lib.mkAfter (
     with pkgs;
     [
@@ -17,7 +21,6 @@
 
       # archives
       zip
-      xz
       unzip
       p7zip
 
@@ -28,12 +31,9 @@
       ast-grep # structural search/rewrite; binary is ast-grep (not sg)
       xclip # X11 clipboard CLI (Zellij copy_command uses this)
       xsel # X11 selection CLI
-      xdotool # X11 automation: type, click, window focus
-      wmctrl # X11 window management
       jq # A lightweight and flexible command-line JSON processor
       yq-go # yaml processor https://github.com/mikefarah/yq
       eza # A modern replacement for ‘ls’
-      fzf # A command-line fuzzy finder
 
       # networking tools
       mtr # A network diagnostic tool
@@ -49,12 +49,7 @@
       # misc
       cowsay
       file
-      which
       tree
-      gnused
-      gnutar
-      gawk
-      zstd
       gnupg
 
       # nix related
@@ -88,7 +83,6 @@
       iftop # network monitoring
 
       # system call monitoring
-      strace # system call monitoring
       ltrace # library call monitoring
       lsof # list open files
 
@@ -97,9 +91,6 @@
       lm_sensors # for `sensors` command
       ethtool
       usbutils # lsusb
-
-      # 终端复用：远程会话断线后可 attach 恢复（配合 modules/system/debug.nix 的 linger）
-      zellij
 
       # some software
       # xxx

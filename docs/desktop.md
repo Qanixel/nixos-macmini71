@@ -31,10 +31,14 @@ screenshooter → showdesktop → Onboard launcher → clock。
 
 - 包在 `modules/desktop/remote.nix`，用户配置在 `home/onboard.nix`。
 - dconf：`start-minimized=false`、`show-status-icon=false`、窗口 700×205、位置 `1175,754`、
-  `force-to-top=true`；登录后键盘显示，面板按钮可隐藏。
+  `force-to-top=true`、`docking-enabled=false`（包内 override 把它设成 true，必须显式覆盖）；
+  登录后键盘显示，面板按钮可隐藏。
 - 用户 autostart 覆盖包自带的 `onboard-autostart.desktop`，命令为 `onboard --startup-delay=3.0`。
-- 面板 launcher（plugin 22）运行 `onboard-toggle`：只对宽度 >300 的 700×205 主键盘做
-  `windowmap`/`windowunmap`；隐藏时清掉 10×10/20×20 辅助窗口，避免屏幕中央冒出小窗。
+- 面板 launcher（plugin 22）运行 `onboard-toggle`，走 Onboard 自己的 D-Bus 接口：
+  `org.onboard.Onboard` / `/org/onboard/Onboard/Keyboard` 的 `ToggleVisible()`。
+  可见性以只读属性 `Visible` 为准，不再依赖窗口几何，也不会拉起 10×10/20×20 辅助窗口。
+  查询：`gdbus call --session --dest org.onboard.Onboard --object-path /org/onboard/Onboard/Keyboard
+  --method org.freedesktop.DBus.Properties.Get org.onboard.Onboard.Keyboard Visible`。
 
 ### Clipman
 

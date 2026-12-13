@@ -1,0 +1,2 @@
+# nixos-generate-config 的产物由 NixOS 维护（AGENTS.md R8），不参与 lint。
+ignore = ["hosts/Macmini/hardware-configuration.nix"]

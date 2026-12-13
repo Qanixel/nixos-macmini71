@@ -18,6 +18,8 @@ in
     enable = true;
     memoryPercent = 25;
     algorithm = "zstd";
+    # 模块默认是 5。本机只有 zram0 一个 swap 设备，但显式保持高位能保证
+    # 以后若加了磁盘 swap，匿名页仍然优先落进 zram。运行态复核：swapon --show PRIO=100。
     priority = 100;
   };
 

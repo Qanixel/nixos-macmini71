@@ -1,8 +1,7 @@
 { pkgs, ... }:
 
 {
-  environment.systemPackages = with pkgs; [ onboard ];
-  programs.dconf.enable = true;
+  environment.systemPackages = [ pkgs.onboard ];
 
   # 开启 NixOS 官方的 uinput 支持（它会自动加载内核模块并创建 uinput 组）
   hardware.uinput.enable = true;

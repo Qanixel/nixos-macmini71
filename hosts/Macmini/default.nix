@@ -1,7 +1,3 @@
-# Edit this configuration file to define what should be installed on
-# your system. Help is available in the configuration.nix(5) man page, on
-# https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
-
 {
   config,
   pkgs,
@@ -30,12 +26,28 @@
   mirrors.enable = true;
 
   # ==================== 引导与系统基础 ====================
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.systemd-boot.configurationLimit = 5;
-  # 菜单停 3 秒：留出内核/Wi-Fi 出问题时按方向键选旧代次的窗口。
-  # （曾设 1 秒，几乎来不及反应；代价只是多 2 秒启动时间。）
-  boot.loader.timeout = 3;
-  boot.loader.efi.canTouchEfiVariables = true;
+  boot = {
+    loader = {
+      systemd-boot.enable = true;
+      systemd-boot.configurationLimit = 5;
+      # 菜单停 3 秒：留出内核/Wi-Fi 出问题时按方向键选旧代次的窗口。
+      # （曾设 1 秒，几乎来不及反应；代价只是多 2 秒启动时间。）
+      timeout = 3;
+      efi.canTouchEfiVariables = true;
+    };
+
+    # ==================== 硬件与驱动（Broadcom Wi-Fi） ====================
+    kernelModules = [ "wl" ];
+    extraModulePackages = [ config.boot.kernelPackages.broadcom_sta ];
+    blacklistedKernelModules = [
+      "b43"
+      "bcma"
+      "brcmfmac"
+      "brcmsmac"
+      "ssb"
+      "mac80211"
+    ];
+  };
 
   time.timeZone = "Asia/Shanghai";
 
@@ -53,29 +65,21 @@
   ] (_: "zh_CN.UTF-8");
 
   # ==================== 网络与主机名 ====================
-  networking.hostName = "Macmini";
-  # NetworkManager 的 iwd 后端（比 wpa_supplicant 连接更快更稳）。
-  # 注意：iwd 后端已隐含启用 iwd；显式打开 networking.wireless.iwd
-  # 是为了独立使用 iwctl 排查问题，二者不冲突。
-  networking.wireless.iwd.enable = true;
-  networking.networkmanager = {
-    enable = true;
-    wifi.backend = "iwd";
+  networking = {
+    hostName = "Macmini";
+    # NetworkManager 的 iwd 后端（比 wpa_supplicant 连接更快更稳）。
+    # wifi.backend = "iwd" 已隐含 networking.wireless.iwd.enable = true（由
+    # networkmanager.nix 设置），不再重复声明；iwd 包仍在系统里，iwctl 照常可用。
+    networkmanager = {
+      enable = true;
+      wifi.backend = "iwd";
+    };
   };
 
-  # ==================== 硬件与驱动（Broadcom Wi-Fi） ====================
-  boot.kernelModules = [ "wl" ];
-  boot.extraModulePackages = [ config.boot.kernelPackages.broadcom_sta ];
-  hardware.enableAllFirmware = true;
-  hardware.cpu.intel.updateMicrocode = true;
-  boot.blacklistedKernelModules = [
-    "b43"
-    "bcma"
-    "brcmfmac"
-    "brcmsmac"
-    "ssb"
-    "mac80211"
-  ];
+  hardware = {
+    enableAllFirmware = true;
+    cpu.intel.updateMicrocode = true;
+  };
 
   nixpkgs.config = {
     allowUnfree = true;
@@ -110,10 +114,11 @@
     nerd-fonts.jetbrains-mono
   ];
 
+  # curl / less / which / gawk / gnused / gnutar / xz / zstd / util-linux 等
+  # 已在 environment.corePackages，需要时直接用 command -v 确认，不要在这里重复列。
   environment.systemPackages = with pkgs; [
     vim-full
     git
-    curl
     pciutils
     wget
   ];
@@ -126,19 +131,21 @@
     RuntimeMaxUse = "100M";
   };
 
-  nix.settings.experimental-features = [
-    "nix-command"
-    "flakes"
-  ];
-
-  # store 里同一份构建产物会因路径不同而重复；auto-optimise 用硬链接去重。
-  # 对 31 GiB 的 store 收益明显，代价是每次构建后多一次指纹扫描。
-  nix.settings.auto-optimise-store = true;
-
-  nix.gc = {
-    automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 7d";
+  nix = {
+    settings = {
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
+      # store 里同一份构建产物会因路径不同而重复；auto-optimise 用硬链接去重。
+      # 对 31 GiB 的 store 收益明显，代价是每次构建后多一次指纹扫描。
+      auto-optimise-store = true;
+    };
+    gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 7d";
+    };
   };
 
   system.stateVersion = "26.05";

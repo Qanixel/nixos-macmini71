@@ -1,13 +1,8 @@
-{ config, pkgs, ... }:
+_:
 
 {
-  # 1. 強制載入 Mac 硬體感測器與 CPU 溫度的核心模組
-  boot.kernelModules = [
-    "applesmc"
-    "coretemp"
-  ];
-
-  # 2. 啟用 Mac 專用的 mbpfan 風扇控制服務
+  # 啟用 Mac 專用的 mbpfan 風扇控制服務。
+  # applesmc / coretemp 由 services.mbpfan 模块自己加载，不必在这里重复写。
   services.mbpfan = {
     enable = true;
 

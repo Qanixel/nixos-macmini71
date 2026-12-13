@@ -17,9 +17,11 @@
     inputs.nix-index-database.homeModules.nix-index
   ];
 
-  home.username = "qanix";
-  home.homeDirectory = "/home/qanix";
+  home = {
+    username = "qanix";
+    homeDirectory = "/home/qanix";
 
-  # 控制 Home Manager 的状态迁移假设；不要随 NixOS 版本号顺手改。
-  home.stateVersion = "26.05";
+    # 控制 Home Manager 的状态迁移假设；不要随 NixOS 版本号顺手改。
+    stateVersion = "26.05";
+  };
 }

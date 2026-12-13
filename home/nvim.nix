@@ -55,23 +55,21 @@ in
         ];
       };
 
-    packageDefinitions.replace.nvim =
-      { ... }:
-      {
-        settings = {
-          wrapRc = true;
-          suffix-path = true;
-          suffix-LD = true;
-          # 不抢系统 vim；需要时直接用 nvim。
-          aliases = [ ];
-        };
-        categories = {
-          general = true;
-          nix = true;
-          lua = true;
-          bash = true;
-        };
+    packageDefinitions.replace.nvim = _: {
+      settings = {
+        wrapRc = true;
+        suffix-path = true;
+        suffix-LD = true;
+        # 不抢系统 vim；需要时直接用 nvim。
+        aliases = [ ];
       };
+      categories = {
+        general = true;
+        nix = true;
+        lua = true;
+        bash = true;
+      };
+    };
   };
 
   home.sessionVariables.EDITOR = "nvim";

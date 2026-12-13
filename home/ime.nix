@@ -29,7 +29,7 @@
 
     # 正在运行的 fcitx5 仍持有旧 profile；重载一次，避免退出时把 pinyin 写回。
     if ${pkgs.procps}/bin/pgrep -u "$USER" -x fcitx5 >/dev/null 2>&1; then
-      /run/current-system/sw/bin/fcitx5-remote -r >/dev/null 2>&1 || true
+      ${pkgs.fcitx5}/bin/fcitx5-remote -r >/dev/null 2>&1 || true
     fi
   '';
 }

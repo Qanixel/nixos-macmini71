@@ -1,23 +1,21 @@
-{ ... }:
+_:
 
 {
   # 1. 优化的 OpenSSH 配置
   services.openssh = {
     enable = true;
+    # 只写与「模块 default / 上游内建默认」不同的值；放开类项显式保留以便审计。
+    # UseDns / PasswordAuthentication / KbdInteractiveAuthentication 不改：
+    # 模块 default 已是 false / true / true，删掉效果相同且意图写在这里。
     settings = {
-      UseDns = false; # 解决连接卡顿
       AllowTcpForwarding = true; # VS Code Remote-SSH / 端口转发
       AllowAgentForwarding = true;
 
       # 本机只给 qanix 远程登录；root 仍禁止。
       AllowUsers = [ "qanix" ];
 
-      # 禁止 root 直接 SSH；管理操作统一走 qanix + sudo
+      # 禁止 root 直接 SSH（模块 default 是 prohibit-password）；管理操作统一走 qanix + sudo
       PermitRootLogin = "no";
-
-      # 保留密码登录作为后备（主力认证仍是公钥，见 AGENTS.md）
-      PasswordAuthentication = true;
-      KbdInteractiveAuthentication = true;
 
       # 限制暴力尝试，同时保留长连接。
       MaxAuthTries = 3;

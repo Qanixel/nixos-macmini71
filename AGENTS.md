@@ -61,7 +61,7 @@ scp x.nix Macmini:/home/qanix/nixos-macmini71/
 hosts/Macmini/default.nix                系统主体：引导、网络、用户、系统包、GC
 hosts/Macmini/hardware-configuration.nix 生成产物，禁止手改
 modules/hardware/  mpfan
-modules/system/    server / debug / performance / sched / terminal
+modules/system/    server / debug / performance / sched / terminal（kitty terminfo，供远程会话）
 modules/services/  pipewire / flatpak / timer
 modules/desktop/   desktop / remote / bilibili / bilimusic / ime
 assets/wallpapers/ 壁纸原图（home/theme.nix 链接到 ~/.local/share/wallpapers）
@@ -132,7 +132,7 @@ systemctl --user is-active easyeffects
 | 音频 | `ees` 状态 · `eer` 重启 · `eel` 日志 · `eec` 链路 · `eev` 音量 · `eedb` 运行态 rc · `eep` preset · `sv` 流音量 · `svs` 流音量持久表 |
 | 系统 | `zr` zram · `pw` powertop |
 
-`nfmt` 会原地格式化整个仓库，别在无关改动上顺手跑。`nup` 会同时前移 nixpkgs/内核，
+`nfmt` 等价于 `just fmt`，会跳过 `hardware-configuration.nix`（R8）；别在无关改动上顺手跑。`nup` 会同时前移 nixpkgs/内核，
 更新后先求值；Broadcom 已由谓词放行（见 §9）。`nh` 已安装，但 `nu` 仍是主入口；
 `nix-locate` / comma 由 `nix-index-database` 提供。OpenCode 里可用 `nixos` MCP 查选项。
 
@@ -193,8 +193,8 @@ sudo intel_gpu_top          # 看 Video 引擎，验证硬解
 - **XFCE 面板/主题由 Nix 写**：运行态在 `xfconf`，GUI 改动在下一次 activation 会被覆盖；长期保留写回 `home/xfce.nix` / `home/theme.nix`。Docklike 默认在 `/etc/xdg/xfce4/panel/docklike.rc`，插件自己写 `~/.config/xfce4/panel/docklike-11.rc`；`pinned` 用去后缀 id，带 `.desktop` 会退化成齿轮图标。
 - **xfwm4 用 `Default`，不要指回 Catppuccin**：当前 `catppuccin-gtk` 的 xfwm4 只有 `themerc`、没有边框 PNG，指过去会完全没有标题栏。GTK 仍用 Catppuccin；标题字体 12。
 - **Clipman 只由面板插件启动**：插件自己持有 `org.xfce.clipman`；系统 autostart 是 `Hidden=true`，用户 autostart 会和插件抢启动并弹“已经运行”。`home/xfce.nix` 的 activation 删除 `xfce4-clipman.desktop` 与 `xfce4-clipman-plugin-autostart.desktop`，不要再加回来。
-- **Onboard 用面板 launcher，不用 systray 图标**：`home/onboard.nix` 设 `start-minimized=false`、`show-status-icon=false`；plugin 22 的 `onboard-toggle` 只 map 宽度 >300 的主键盘，隐藏时连 10×10/20×20 辅助窗口一起 unmap。
-- **`xdg.desktopEntries` 不可用**：HM 仍向 `makeDesktopItem` 传已移除的 `extraConfig`，启用后求值失败；用 `xdg.dataFile` 手写（`home/xdg.nix`）。
+- **Onboard 用面板 launcher，不用 systray 图标**：`home/onboard.nix` 设 `start-minimized=false`、`show-status-icon=false`；plugin 22 的 `onboard-toggle` 走 D-Bus `org.onboard.Onboard.Keyboard.ToggleVisible`，可见性看只读属性 `Visible`，不再用 xdotool 猜窗口几何。
+- **`xdg.desktopEntries` 可用**：条目经 `home.packages`（hiPrio）注入用户 profile，不写 `xdg.dataFile`；键名是 `mimeType`（不是 `mimeTypes`），非标准字段走 `settings.*`；`categories` 里没有 `AudioVideo` 会被 `desktop-file-validate` 判为不合规。
 - **面板插件类型名**是 `share/xfce4/panel/plugins/<name>.desktop` 的文件名：clipman 是 `xfce4-clipman-plugin`，不是 `clipman`；launcher 的 `items` 用带 `.desktop` 的文件名。
 - **壁纸键依赖输出名**：当前是 `monitorHDMI-2`；换接口后要改 `home/theme.nix` 的键。
 

@@ -19,10 +19,11 @@
 
   environment.systemPackages = [ pkgs.gnome-software ];
 
-  # XFCE 环境下的 XDG Portal 关键修复
+  # XFCE 环境下的 XDG Portal 关键修复。
+  # xdg-desktop-portal-gtk 已由 xfce 桌面模块以 mkDefault 加进 extraPortals，
+  # 这里再列一次只会让 extraPortals 出现重复项。
   xdg.portal = {
     enable = true;
-    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
     config.common.default = "gtk"; # 强制要求 Flatpak 使用 GTK 后端
   };
 
