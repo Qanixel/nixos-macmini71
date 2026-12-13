@@ -1,20 +1,17 @@
 _:
 
 {
-  # 啟用 Mac 專用的 mbpfan 風扇控制服務。
-  # applesmc / coretemp 由 services.mbpfan 模块自己加载，不必在这里重复写。
+  # Mac 专用风扇控制；applesmc / coretemp 由 services.mbpfan 模块自行加载。
+  # 曲线按 Mac Mini 7,1 设定，可微调。
   services.mbpfan = {
     enable = true;
 
-    # 以下為適合 Mac Mini 7,1 的推薦溫控曲線（可依個人喜好微調）
-    settings = {
-      general = {
-        min_fan_speed = 1800; # Mac Mini 預設最低轉速（靜音）
-        max_fan_speed = 4500; # 最高轉速
-        low_temp = 55; # 低於 55 度時維持最低轉速
-        high_temp = 72; # 高於 72 度時開始全速運轉
-        max_temp = 86; # 臨界溫度
-      };
+    settings.general = {
+      min_fan_speed = 1800; # 最低转速（静音）
+      max_fan_speed = 4500; # 最高转速
+      low_temp = 55; # 低于此温度维持最低转速
+      high_temp = 72; # 高于此温度开始全速
+      max_temp = 86; # 临界温度
     };
   };
 }
