@@ -116,7 +116,6 @@
   # curl / less / which / gawk / gnused / gnutar / xz / zstd / util-linux 等
   # 已在 environment.corePackages，需要时直接用 command -v 确认，不要在这里重复列。
   environment.systemPackages = with pkgs; [
-    vim-full
     git
     pciutils
     wget

@@ -7,3 +7,6 @@ result-*
 
 # Ignore NixOS interactive test driver history
 **/.nixos-test-history
+
+# DSH 会话记录，不属于配置
+PROJECT-CARDS.md
