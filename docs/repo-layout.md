@@ -39,9 +39,7 @@
 
 | 现状 | 说明 |
 | --- | --- |
-| `~/.cache` 约 0.5 G | 目前正常；`~/.cache/spotify` 的 8.9 G 已清理 |
-| `~/bin/ninimenu` 76 M | 旧手工二进制，已归档/清理，长期需要就纳入 `pkgs/` |
-| `~/OldDSnix` 2 M | 旧配置残留，已移入 `~/archived/` |
-| `~/power-schedule.nix` | 已归档；有用的 RTC 机制在 `modules/services/timer.nix` |
+| `~/.cache` | 目前正常；曾占 8.9 G 的 `~/.cache/spotify` 已清理 |
+| `~/archived/` | 旧物归档：`ninimenu.tar.zst`、`OldDSnix/`、`power-schedule.nix.orig`（原路径均已不存在） |
 
 这些是「用户数据摆放」，不是 Nix 配置结构问题，仓库无需为此改动。
