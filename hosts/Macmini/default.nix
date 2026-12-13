@@ -17,7 +17,6 @@
     ../../modules/system/server.nix
     ../../modules/system/debug.nix
     ../../modules/system/performance.nix
-    ../../modules/system/sched.nix
     ../../modules/desktop/desktop.nix
     ../../modules/desktop/ime.nix
     ../../modules/system/terminal.nix
@@ -143,7 +142,10 @@
     };
     gc = {
       automatic = true;
-      dates = "weekly";
+      # systemd 的 weekly 落在周一 00:00，而本机 21:45 关机、07:15 唤醒，
+      # 那个时刻机器是关着的；Persistent=true 会在开机后补跑，时间不可控。
+      # 显式定到唤醒之后的周一 07:30，让 GC 与作息对齐、时刻可预期。
+      dates = "Mon 07:30";
       options = "--delete-older-than 7d";
     };
   };

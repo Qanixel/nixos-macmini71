@@ -74,8 +74,9 @@ fcitx5 + Rime，方案是雾凇拼音（rime-ice）。
 壁纸 `assets/wallpapers/xiaohei-tv.png` 链到 `~/.local/share/wallpapers/`，
 `xfconf` 把 `monitorHDMI-2` 的 `last-image` 指向它，`image-style=5`（zoom）；换接口要改键名。
 
-合成器用 XFCE 自带（`xfwm4 /general/use_compositing = true`），不加 picom：Haswell + 1080p
-下 picom 容易撕裂/增加负载。
+合成器用 XFCE 自带，不加 picom：Haswell + 1080p 下 picom 容易撕裂/增加负载。
+`use_compositing` 由 xfwm4 自己在首次启动时写入 `~/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml`
+（实测为 `true`），**不在 Nix 里声明**；要复核用 `xfconf-query -c xfwm4 -p /general/use_compositing`。
 
 Flatpak 应用写在 `modules/services/flatpak.nix`，由 `nix-flatpak` 在 activation 收敛；
 `uninstallUnmanaged = true` 会清掉 GUI 里临时安装的应用。新应用改 Nix，不是 `flatpak install`。

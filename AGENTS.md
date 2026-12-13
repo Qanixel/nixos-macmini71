@@ -35,7 +35,7 @@
 | 仓库 | `/home/qanix/nixos-macmini71`；远端 `Qanixel/nixos-macmini71`（Deploy Key） |
 | 引导 | systemd-boot，保留最近 5 代；`/boot` 为 vfat |
 | 定时 | 每天 21:45 自动关机，07:15 RTC 唤醒（`modules/services/timer.nix`，Asia/Shanghai） |
-| 清理 | 每周 Nix GC，删除 7 天前且未被引用的 store 路径 |
+| 清理 | 每周一 07:30 Nix GC（`nix.gc.dates`，避开 21:45 关机窗口），删除 7 天前且未被引用的 store 路径 |
 
 **使用场景**：厨房媒体影音电视，大部分时间只用鼠标；Onboard 是辅助键盘，面板保留显示/隐藏入口。
 
@@ -50,6 +50,10 @@
 ssh Macmini
 scp x.nix Macmini:/home/qanix/nixos-macmini71/
 ~~~
+
+**远端默认登录 shell 是 fish。** `ssh Macmini 'cmd'` 走的是 fish，`$?`、`;` 之类 POSIX 写法会报错并**静默返回空**（看起来像命令成功）。
+需要 POSIX 语义时显式包一层：`ssh Macmini bash -lc 'cmd; echo rc=$?'`；zsh 同理用 `zsh -c`。
+排查「远端命令为什么没输出」先怀疑这条。
 
 - 回传文件别带 owner：`rsync -rlpt --no-owner --no-group`（普通用户无权 chown）。
 - 断线不丢会话：`linger` + zellij，重连后 `zellij attach`。
@@ -79,7 +83,7 @@ docs/              repo-layout · audio-loudness · toolchain · desktop · neov
 `nix build .#<pkg>`、`nix fmt` 可直接用。
 OpenCode 配置在 `home/opencode.nix`（`mutableSettings = true`）：模型/权限/MCP 改这里；
 主题/session 在 TUI 里改，落到 `~/.config/opencode/cli.json`。
-`PROJECT-CARDS.md` 已删除，工作约定就是 R1–R9。
+`PROJECT-CARDS.md` 是 DSH 会话维护的记录文件，不属于 Nix 配置；读配置时忽略它。工作约定就是 R1–R9。
 
 ## 5. 改 → 求值 → 重建 → 复核
 
@@ -151,8 +155,7 @@ USB DAC 是系统默认 sink；EasyEffects 用 `processAllOutputs` 接管所有�
 
 ## 8. 性能与功耗
 
-`modules/system/performance.nix` 做低风险调整，`modules/system/sched.nix` 是默认关闭的
-sched_ext 开关，桌面 DPMS 在 `home/xfce.nix`。三者可独立回滚。
+`modules/system/performance.nix` 做低风险调整，桌面 DPMS 在 `home/xfce.nix`。两者可独立回滚。
 
 | 项 | 配置 | 复核 |
 | --- | --- | --- |
@@ -160,7 +163,6 @@ sched_ext 开关，桌面 DPMS 在 `home/xfce.nix`。三者可独立回滚。
 | zram sysctl | `swappiness=100`、`page-cluster=0`、`vfs_cache_pressure=50` | `sysctl vm.swappiness vm.page-cluster vm.vfs_cache_pressure` |
 | dirty 回写 | `dirty_ratio=10`、`dirty_background_ratio=3` | `sysctl vm.dirty_ratio vm.dirty_background_ratio` |
 | ananicy | `ananicy-cpp` + CachyOS 规则（过滤 `Networking/ssh.rules`） | `ps -o pid,ni,comm -C sshd -C firefox -C xfwm4` |
-| sched_ext | `my.performance.schedExt.enable` 默认 false | `scxctl get`、`/sys/kernel/sched_ext/state` |
 | 启动菜单 | `boot.loader.timeout = 3` | 开机按方向键可停住菜单 |
 
 - **ananicy 必须继续过滤 ssh 规则**，否则 `sshd` 被降 nice 16。期望 `sshd`=0、`firefox`=−4、`xfwm4`=−12、`nix-daemon`=16。
@@ -184,7 +186,6 @@ sudo intel_gpu_top          # 看 Video 引擎，验证硬解
 - **stateVersion 保持 `26.05`**（system 与 home），不要随 NixOS 版本号顺手改。
 - **镜像**：`mirrors.enable` 会替换 substituter；下载 404/超时先看 `/etc/nix/nix.conf` 的 `substituters`，必要时 `--option substituters https://cache.nixos.org`。
 - **zram 不是磁盘 swap**：`swapon --show` 显示未压缩容量，真占用看 `zramctl` 的 DATA/COMPR。
-- **sched_ext 是实验项**：2C/4T 上 `scx_bpfland` 不一定比 EEVDF 好。桌面卡顿或 SSH 异常先 `sudo systemctl stop scx_loader`。
 - **dlopen 的库 autoPatchelf 管不到**：Flutter 用裸文件名 dlopen `libsqlite3.so`，必须在 wrapper 里补 `LD_LIBRARY_PATH`（见 `pkgs/bilimusic/default.nix`）。
 - **OpenCode 的 `~/.config/opencode/service.json` 可能含生成的密码**：不要读、不要提交；启用 web 时用 `programs.opencode.web.environmentFile` 从 secret 注入。
 - **桌面图标失效**：桌面 `.desktop` 是拷贝；`Exec=` 若为 `/nix/store/...`，升级/GC 后双击无反应。用 `home/xdg.nix` 的稳定入口（`Exec=bilibili %u` 走 PATH）；排查 `grep '^Exec=' ~/桌面/<x>.desktop`。
@@ -196,6 +197,7 @@ sudo intel_gpu_top          # 看 Video 引擎，验证硬解
 - **Onboard 用面板 launcher，不用 systray 图标**：`home/onboard.nix` 设 `start-minimized=false`、`show-status-icon=false`；plugin 22 的 `onboard-toggle` 走 D-Bus `org.onboard.Onboard.Keyboard.ToggleVisible`，可见性看只读属性 `Visible`，不再用 xdotool 猜窗口几何。
 - **`xdg.desktopEntries` 可用**：条目经 `home.packages`（hiPrio）注入用户 profile，不写 `xdg.dataFile`；键名是 `mimeType`（不是 `mimeTypes`），非标准字段走 `settings.*`；`categories` 里没有 `AudioVideo` 会被 `desktop-file-validate` 判为不合规。
 - **面板插件类型名**是 `share/xfce4/panel/plugins/<name>.desktop` 的文件名：clipman 是 `xfce4-clipman-plugin`，不是 `clipman`；launcher 的 `items` 用带 `.desktop` 的文件名。
+- **hm 会替 xfconf 键补前导斜杠**：`home/xfce.nix` 里写 `"commands/custom/<Primary><Alt>t"`，落到运行态是 `/commands/custom/<Primary><Alt>t`（实测已生效）。别“顺手修正”成 `"/commands/..."`，否则会变成 `//commands`。
 - **壁纸键依赖输出名**：当前是 `monitorHDMI-2`；换接口后要改 `home/theme.nix` 的键。
 
 ## 10. 回滚
@@ -208,7 +210,7 @@ ngen                                               # nixos-rebuild list-generati
 ~~~
 
 单项回滚：删掉 `performance.nix` 对应段落或 `home/xfce.nix` 的 DPMS 属性即可；
-ananicy / sched_ext 可先 `sudo systemctl stop ananicy-cpp` / `scx_loader` 做运行态验证。
+ananicy 可先 `sudo systemctl stop ananicy-cpp` 做运行态验证。
 XFCE 面板坏了：`xfce4-panel -r`，仍不行就 `nroll`；fish 登录坏了：在 TTY 里
 `chsh -s /run/current-system/sw/bin/zsh qanix`。
 
